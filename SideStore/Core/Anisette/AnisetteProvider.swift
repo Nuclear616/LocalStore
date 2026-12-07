@@ -47,7 +47,7 @@ enum AnisetteProvider {
                 // remote Anisette provider instead of repeatedly retrying the failing flow.
                 UserDefaults.standard.useOnDeviceAnisette = false
                 debugLog("[AnisetteProvider] On-device Apple PTM/TK returned HTTP 401. Falling back to the configured remote Anisette server.")
-                return try await fetchRemote(handler: handler)
+                return try await fetchRemote(handler: handler, forcePreferredServer: true)
             }
         } else {
             debugLog("[AnisetteProvider] Fetching anisette via remote server...")
@@ -55,11 +55,14 @@ enum AnisetteProvider {
         }
     }
 
-    private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
+    private static func fetchRemote(handler: AnisetteServerHandler? = nil, forcePreferredServer: Bool = false) async throws -> ALTAnisetteData {
+        let preferredServer = AppConstants.Anisette.Servers.defaultServerURL
         var serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
-        if serverUrlStrings.isEmpty {
-            serverUrlStrings = [AppConstants.Anisette.Servers.defaultServerURL]
-            debugLog("[AnisetteProvider] No active remote servers were loaded; using the configured default Anisette server.")
+        serverUrlStrings.removeAll { $0 == preferredServer }
+        serverUrlStrings.insert(preferredServer, at: 0)
+        if forcePreferredServer {
+            UserDefaults.standard.menuAnisetteURL = preferredServer
+            debugLog("[AnisetteProvider] Forcing the configured Windows ADI server after on-device PTM/TK authorization failed.")
         }
 
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
@@ -68,7 +71,7 @@ enum AnisetteProvider {
         }
 
         let lastServer = UserDefaults.standard.menuAnisetteURL
-        let startIndex = servers.firstIndex(where: { $0.absoluteString == lastServer }) ?? 0
+        let startIndex = forcePreferredServer ? 0 : (servers.firstIndex(where: { $0.absoluteString == lastServer }) ?? 0)
 
         let provider = SideSign.AnisetteDataManager.shared
         let existingBlob = AnisetteConfigManager.shared.anisetteAdiBlob.flatMap { Data(base64Encoded: $0) }
