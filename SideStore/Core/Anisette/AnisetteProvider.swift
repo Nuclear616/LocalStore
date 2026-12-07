@@ -10,10 +10,45 @@ import Foundation
 import SideSign
 
 enum AnisetteProvider {
+    private static func isApplePTMTKUnauthorized(_ error: Error) -> Bool {
+        var currentError: NSError? = error as NSError
+        var inspected = 0
+
+        while let candidate = currentError, inspected < 6 {
+            let message = [
+                candidate.localizedDescription,
+                candidate.localizedFailureReason ?? "",
+                candidate.localizedRecoverySuggestion ?? ""
+            ].joined(separator: " ").lowercased()
+
+            if message.contains("ptm/tk") &&
+                (message.contains("401") || candidate.code == 401) {
+                return true
+            }
+
+            currentError = candidate.userInfo[NSUnderlyingErrorKey] as? NSError
+            inspected += 1
+        }
+
+        return false
+    }
+
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
         if UserDefaults.standard.useOnDeviceAnisette {
             debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
-            return try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
+            do {
+                return try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
+            } catch {
+                guard isApplePTMTKUnauthorized(error) else {
+                    throw error
+                }
+
+                // Apple rejected the on-device ADI registration. Switch to the configured
+                // remote Anisette provider instead of repeatedly retrying the failing flow.
+                UserDefaults.standard.useOnDeviceAnisette = false
+                debugLog("[AnisetteProvider] On-device Apple PTM/TK returned HTTP 401. Falling back to the configured remote Anisette server.")
+                return try await fetchRemote(handler: handler)
+            }
         } else {
             debugLog("[AnisetteProvider] Fetching anisette via remote server...")
             return try await fetchRemote(handler: handler)
@@ -21,7 +56,12 @@ enum AnisetteProvider {
     }
 
     private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
-        let serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        var serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        if serverUrlStrings.isEmpty {
+            serverUrlStrings = [AppConstants.Anisette.Servers.defaultServerURL]
+            debugLog("[AnisetteProvider] No active remote servers were loaded; using the configured default Anisette server.")
+        }
+
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
         guard !servers.isEmpty else {
             throw AnisetteError.noServersConfigured

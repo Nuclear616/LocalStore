@@ -30,7 +30,32 @@ final class AuthenticationViewController: UIViewController
     override func viewDidLoad()
     {
         super.viewDidLoad()
-        
+
+        self.view.overrideUserInterfaceStyle = .dark
+        self.view.backgroundColor = .settingsBackground
+        self.scrollView.backgroundColor = .clear
+        self.navigationController?.navigationBar.barStyle = .black
+        self.navigationController?.navigationBar.tintColor = .altPrimary
+
+        let inputBackground = UIColor(named: "DarkButtonBackground") ?? UIColor.white.withAlphaComponent(0.14)
+        for backgroundView in [self.appleIDBackgroundView!, self.passwordBackgroundView!] {
+            backgroundView.backgroundColor = inputBackground
+            backgroundView.layer.cornerRadius = 16
+            backgroundView.layer.borderWidth = 1
+            backgroundView.layer.borderColor = UIColor.altPrimary.withAlphaComponent(0.28).cgColor
+        }
+
+        self.appleIDTextField.textColor = .white
+        self.passwordTextField.textColor = .white
+        self.appleIDTextField.tintColor = .altPrimary
+        self.passwordTextField.tintColor = .altPrimary
+
+        self.signInButton.backgroundColor = .altPrimary
+        self.signInButton.tintColor = .white
+        self.signInButton.setTitleColor(.white, for: .normal)
+        self.signInButton.layer.cornerRadius = 18
+        self.signInButton.layer.cornerCurve = .continuous
+
         // fetch anisette servers asap when loading Auth Screen (if list is empty)
         Task {
             if await AnisetteServersManager.shared.getActiveServerURLs().isEmpty {
@@ -186,9 +211,9 @@ private extension AuthenticationViewController
                     let error = error.withLocalizedTitle(NSLocalizedString("Failed to Sign In", comment: ""))
                     let toastView = ToastView(error: error)
                     toastView.show(in: self)
-                    toastView.backgroundColor = .white
-                    toastView.textLabel.textColor = .altPrimary
-                    toastView.detailTextLabel.textColor = .altPrimary
+                    toastView.backgroundColor = .settingsBackground
+                    toastView.textLabel.textColor = .white
+                    toastView.detailTextLabel.textColor = .white
                     self.toastView = toastView
                     
                     self.signInButton.isIndicatingActivity = false

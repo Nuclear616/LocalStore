@@ -49,6 +49,27 @@ final class TabBarController: UITabBarController
         self.settingsNavigationController = settingsNavigationController
         self.settingsNavigationController?.modalPresentationStyle = .formSheet
 
+        self.overrideUserInterfaceStyle = .dark
+        self.view.backgroundColor = .altBackground
+
+        let navigationAppearance = UINavigationBarAppearance()
+        navigationAppearance.configureWithOpaqueBackground()
+        navigationAppearance.backgroundColor = .settingsBackground
+        navigationAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        navigationAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        navigationAppearance.shadowColor = UIColor.altPrimary.withAlphaComponent(0.22)
+
+        for navigationController in [myAppsNavigationController, browseNavigationController, sourcesNavigationController] {
+            let bar = navigationController.navigationBar
+            bar.standardAppearance = navigationAppearance
+            bar.scrollEdgeAppearance = navigationAppearance
+            bar.compactAppearance = navigationAppearance
+            bar.tintColor = .altPrimary
+            bar.barStyle = .black
+            navigationController.view.backgroundColor = .altBackground
+            navigationController.viewControllers.first?.view.backgroundColor = .altBackground
+        }
+
         myAppsNavigationController.tabBarItem = UITabBarItem(title: "My Apps", image: UIImage(systemName: "square.grid.2x2"), selectedImage: UIImage(systemName: "square.grid.2x2.fill"))
         browseNavigationController.tabBarItem = UITabBarItem(title: "Browse", image: UIImage(systemName: "safari"), selectedImage: UIImage(systemName: "safari.fill"))
         sourcesNavigationController.tabBarItem = UITabBarItem(title: "Sources", image: UIImage(systemName: "square.stack.3d.up"), selectedImage: UIImage(systemName: "square.stack.3d.up.fill"))
@@ -61,6 +82,24 @@ final class TabBarController: UITabBarController
             self.installAccountButton(on: rootViewController)
         }
 
+        let tabAppearance = UITabBarAppearance()
+        tabAppearance.configureWithOpaqueBackground()
+        tabAppearance.backgroundColor = .settingsBackground
+        tabAppearance.shadowColor = UIColor.altPrimary.withAlphaComponent(0.22)
+
+        for itemAppearance in [
+            tabAppearance.stackedLayoutAppearance,
+            tabAppearance.inlineLayoutAppearance,
+            tabAppearance.compactInlineLayoutAppearance
+        ] {
+            itemAppearance.normal.iconColor = .secondaryLabel
+            itemAppearance.normal.titleTextAttributes = [.foregroundColor: UIColor.secondaryLabel]
+            itemAppearance.selected.iconColor = .altPrimary
+            itemAppearance.selected.titleTextAttributes = [.foregroundColor: UIColor.altPrimary]
+        }
+
+        self.tabBar.standardAppearance = tabAppearance
+        self.tabBar.scrollEdgeAppearance = tabAppearance
         self.tabBar.tintColor = .altPrimary
         self.tabBar.unselectedItemTintColor = .secondaryLabel
     }
