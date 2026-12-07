@@ -146,9 +146,16 @@ def build():
         "NSUnbufferedIO=YES make build "
         "2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions"
     )
-    run("make fakesign | tee -a build/logs/build.log")
-    run("make ipa | tee -a build/logs/build.log")
-    run("zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
+    # The Makefile archives to SideStore.xcarchive; stop here with a useful
+    # diagnostic if Xcode produced a differently named or incomplete archive.
+    run(
+        "test -d SideStore.xcarchive/Products/Applications/SideStore.app "
+        "|| { echo 'Expected app missing from SideStore.xcarchive. Archive contents:'; "
+        "find SideStore* -maxdepth 5 -print 2>/dev/null | head -200; exit 1; }"
+    )
+    run("set -o pipefail && make fakesign 2>&1 | tee -a build/logs/build.log")
+    run("set -o pipefail && make ipa 2>&1 | tee -a build/logs/build.log")
+    run("test -d SideStore.xcarchive/dSYMs && zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
 
 # ----------------------------------------------------------
 # TESTS BUILD
