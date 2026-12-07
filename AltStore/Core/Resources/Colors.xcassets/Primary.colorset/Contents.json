@@ -1,20 +1,12 @@
 {
+  "info" : { "author" : "xcode", "version" : 1 },
   "colors" : [
     {
+      "idiom" : "universal",
       "color" : {
         "color-space" : "srgb",
-        "components" : {
-          "alpha" : "1.000",
-          "blue" : "250",
-          "green" : "5",
-          "red" : "164"
-        }
-      },
-      "idiom" : "universal"
+        "components" : { "red" : "0.545", "green" : "0.361", "blue" : "0.965", "alpha" : "1.000" }
+      }
     }
-  ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
-  }
+  ]
 }
