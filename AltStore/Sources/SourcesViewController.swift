@@ -217,8 +217,14 @@ private extension SourcesViewController
             
             cell.bannerView.configure(for: source)
             
-            cell.bannerView.iconImageView.image = nil
-            cell.bannerView.iconImageView.isIndicatingActivity = true
+            if source.identifier == Source.altStoreIdentifier {
+                cell.bannerView.iconImageView.image = UIImage(named: "LocalStoreSourceIcon")
+                cell.bannerView.iconImageView.isIndicatingActivity = false
+                cell.bannerView.iconImageView.tintColor = UIColor(hexString: "#F20D2F")
+            } else {
+                cell.bannerView.iconImageView.image = nil
+                cell.bannerView.iconImageView.isIndicatingActivity = true
+            }
             
             let numberOfApps = source.apps.filter { StoreApp.visibleAppsPredicate.evaluate(with: $0) }.count
             
