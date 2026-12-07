@@ -53,11 +53,23 @@ jobs:
         with:
           xcode-version: "26.3"
 
-      - name: Generate LocalStore red app icons
+      - name: Verify pre-generated LocalStore app icons
         run: |
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --disable-pip-version-check cairosvg pillow
-          .venv/bin/python scripts/ci/generate_localstore_icon.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          asset = Path("AltStore/Resources/Icons.xcassets/AppIcon.appiconset")
+          manifest = json.loads((asset / "Contents.json").read_text())
+          missing = [
+              entry["filename"]
+              for entry in manifest["images"]
+              if not (asset / entry["filename"]).is_file()
+          ]
+          if missing:
+              raise SystemExit(f"Missing pre-generated app icon files: {', '.join(missing)}")
+          print(f"Verified {len(manifest['images'])} app icon entries; using committed PNGs.")
+          PY
 
       - name: Build and package IPA
         run: |
