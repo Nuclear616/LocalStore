@@ -1,0 +1,79 @@
+//
+//  StikJITPairingStore.swift
+//  LocalStore
+//
+//  Stores the user-imported pairing record required by StikJIT.
+//  Pairing records contain sensitive device credentials and must never be logged
+//  or committed to the repository.
+//
+
+import Foundation
+
+enum StikJITPairingStore {
+    private static let directoryName = "StikJIT"
+    private static let pairingFileName = "pairingFile.plist"
+
+    static var directoryURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(directoryName, isDirectory: true)
+    }
+
+    static var pairingFileURL: URL {
+        directoryURL.appendingPathComponent(pairingFileName, isDirectory: false)
+    }
+
+    static var hasPairingFile: Bool {
+        FileManager.default.fileExists(atPath: pairingFileURL.path)
+    }
+
+    /// Imports a pairing record from Files or another document provider.
+    /// The record is parsed before being stored and is never logged.
+    static func importPairingFile(from sourceURL: URL) throws {
+        let didAccessSecurityScopedResource = sourceURL.startAccessingSecurityScopedResource()
+        defer {
+            if didAccessSecurityScopedResource {
+                sourceURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let data = try Data(contentsOf: sourceURL, options: [.mappedIfSafe])
+        let propertyList = try PropertyListSerialization.propertyList(
+            from: data,
+            options: [],
+            format: nil
+        )
+
+        guard propertyList is [String: Any] else {
+            throw PairingFileError.invalidFormat
+        }
+
+        try FileManager.default.createDirectory(
+            at: directoryURL,
+            withIntermediateDirectories: true
+        )
+
+        // Atomic replacement prevents a failed import from corrupting an
+        // existing pairing record. Complete file protection limits access
+        // while the device is locked.
+        try data.write(
+            to: pairingFileURL,
+            options: [.atomic, .completeFileProtectionUnlessOpen]
+        )
+    }
+
+    static func removePairingFile() throws {
+        guard hasPairingFile else { return }
+        try FileManager.default.removeItem(at: pairingFileURL)
+    }
+
+    enum PairingFileError: LocalizedError {
+        case invalidFormat
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidFormat:
+                return "The selected file is not a valid pairing property list."
+            }
+        }
+    }
+}
