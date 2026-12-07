@@ -625,10 +625,11 @@ private extension SettingsViewController
     {
         switch section
         {
+        case .patreon: return true
         // case .macDirtyCow:
         //     let isHidden = !(UserDefaults.standard.isCowExploitSupported && UserDefaults.standard.isDebugModeEnabled)
         //     return isHidden
-            
+
         default: return false
         }
     }
