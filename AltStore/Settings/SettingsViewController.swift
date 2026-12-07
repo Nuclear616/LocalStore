@@ -568,7 +568,7 @@ private extension SettingsViewController
             }
             
         case .credits:
-            settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("CREDITS", comment: "")
+            settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("ACKNOWLEDGEMENTS", comment: "")
             
         case .advancedSettings:
             settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("ADVANCED SETTINGS", comment: "")
@@ -1208,17 +1208,12 @@ extension SettingsViewController
             }
             
         case .credits:
+            // Acknowledgement rows are informational; preserve the full license list.
             let row = CreditsRow.allCases[indexPath.row]
-            switch row
-            {
-            case .developer: self.openTwitter(username: "sidestoreio")
-            case .operations: self.openTwitter(username: "sidestoreio")
-            case .designer: self.openTwitter(username: "lit_ritt")
-            case .softwareLicenses: break
+            if row == .softwareLicenses {
+                break
             }
-            
-            if let selectedIndexPath = self.tableView.indexPathForSelectedRow
-            {
+            if let selectedIndexPath = self.tableView.indexPathForSelectedRow {
                 self.tableView.deselectRow(at: selectedIndexPath, animated: true)
             }
             
