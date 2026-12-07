@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SideJITConnectionStatus: Equatable {
     case disabled
@@ -79,10 +80,13 @@ struct SideJITServerConfigView: View {
     @State private var latestLog: SideJITResponseLog? = nil
     @State private var activeAction: SideJITDiagnosticAction? = nil
     @State private var showCopiedToast = false
+    @State private var isImportingStikJITPairingFile = false
+    @State private var pairingFileError: String?
 
     var body: some View {
         List {
             headerSection
+            stikJITPairingSection
             statusSection
             configurationSection
             diagnosticActionsSection
@@ -110,8 +114,66 @@ struct SideJITServerConfigView: View {
         .onAppear {
             refreshServerState()
         }
+        .fileImporter(
+            isPresented: $isImportingStikJITPairingFile,
+            allowedContentTypes: [.data, .propertyList],
+            allowsMultipleSelection: false
+        ) { result in
+            do {
+                let selectedURL = try result.get().first
+                guard let selectedURL else { return }
+                try StikJITPairingStore.importPairingFile(from: selectedURL)
+            } catch {
+                pairingFileError = error.localizedDescription
+            }
+        }
+        .alert(
+            "Pairing File Error",
+            isPresented: Binding(
+                get: { pairingFileError != nil },
+                set: { if !$0 { pairingFileError = nil } }
+            )
+        ) {
+            SwiftUI.Button("OK", role: .cancel) { pairingFileError = nil }
+        } message: {
+            Text(pairingFileError ?? "The pairing file could not be imported.")
+        }
     }
     
+    private var stikJITPairingSection: some View {
+        Section(
+            header: Text("StikJIT Pairing"),
+            footer: Text("Import your device pairing file. It is stored locally in Documents/StikJIT and is never written to logs.")
+        ) {
+            HStack {
+                Label(
+                    StikJITPairingStore.hasPairingFile ? "Pairing File Imported" : "No Pairing File",
+                    systemImage: StikJITPairingStore.hasPairingFile ? "checkmark.circle.fill" : "exclamationmark.circle"
+                )
+                .foregroundColor(StikJITPairingStore.hasPairingFile ? .green : .secondary)
+                Spacer()
+            }
+
+            SwiftUI.Button {
+                isImportingStikJITPairingFile = true
+            } label: {
+                Label("Import Pairing File", systemImage: "doc.badge.plus")
+            }
+
+            if StikJITPairingStore.hasPairingFile {
+                SwiftUI.Button(role: .destructive) {
+                    do {
+                        try StikJITPairingStore.removePairingFile()
+                    } catch {
+                        pairingFileError = error.localizedDescription
+                    }
+                } label: {
+                    Label("Remove Pairing File", systemImage: "trash")
+                }
+            }
+        }
+    }
+
     private var headerSection: some View {
         Section {
             Toggle(isOn: $isServerEnabled) {
