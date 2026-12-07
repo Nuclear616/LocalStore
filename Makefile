@@ -192,7 +192,7 @@ endif
 build:
 	@echo ">>>>>>>>> BUILD_CONFIG is set to '$(BUILD_CONFIG)', Building for $(BUILD_CONFIG) mode! <<<<<<<<<<"
 	@echo ""
-	@xcodebuild archive -archivePath ./SideStore -derivedDataPath ./build/DerivedData \
+	@xcodebuild archive -archivePath ./SideStore.xcarchive -derivedDataPath ./build/DerivedData \
 		$(COMMON_BUILD_SETTINGS)
 
 build-and-test:
