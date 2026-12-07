@@ -43,8 +43,10 @@ jobs:
 
       - name: Generate LocalStore red app icons
         run: |
-          python3 -m pip install --user cairosvg pillow
-          python3 scripts/ci/generate_localstore_icon.py
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install cairosvg pillow
+          .venv/bin/python scripts/ci/generate_localstore_icon.py
 
       - name: Build and package IPA
         run: |
