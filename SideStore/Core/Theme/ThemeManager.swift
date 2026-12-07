@@ -19,9 +19,9 @@ public struct ThemePreset: Identifiable, Equatable {
     }
     
     public static let presets: [ThemePreset] = [
-        ThemePreset(id: "classic", name: "SideStore Teal", hex: "#19D3B5"),
-        ThemePreset(id: "neonViolet", name: "Neon Violet", hex: "#8B5CF6"),
-        ThemePreset(id: "sunsetCrimson", name: "Sunset Crimson", hex: "#EF4444"),
+        ThemePreset(id: "classic", name: "LocalStore Crimson", hex: "#F20D2F"),
+        ThemePreset(id: "neonViolet", name: "Crimson Glow", hex: "#FF334F"),
+        ThemePreset(id: "sunsetCrimson", name: "Deep Scarlet", hex: "#B90025"),
         ThemePreset(id: "sapphireBlue", name: "Sapphire Blue", hex: "#3B82F6"),
         ThemePreset(id: "cyberpunkGold", name: "Cyberpunk Gold", hex: "#F59E0B"),
         ThemePreset(id: "emeraldMint", name: "Emerald Mint", hex: "#10B981"),
