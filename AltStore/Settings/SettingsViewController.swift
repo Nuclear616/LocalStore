@@ -88,7 +88,10 @@ extension SettingsViewController
         case userCustomizations     // row 11 - User Customizations
 
         static var allCases: [AdvancedSettingsRow] {
-            var rows: [AdvancedSettingsRow] = [.sendFeedback, .refreshAttempts, .refreshSideJITServer, .pairingFileManagement]
+            // Keep the advanced settings focused on user-facing LocalStore features.
+            // Feedback, refresh-attempt history, legacy SideJITServer, and backup/restore
+            // are intentionally hidden from the settings interface.
+            var rows: [AdvancedSettingsRow] = [.pairingFileManagement]
             if !UserDefaults.standard.useOnDeviceAnisette {
                 rows.append(.anisetteServers)
             }
@@ -98,7 +101,6 @@ extension SettingsViewController
                 .developerServices,
                 .profileManagement,
                 .certificateManagement,
-                .backupAndRestore,
                 .userCustomizations
             ])
             return rows
