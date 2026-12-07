@@ -50,8 +50,8 @@ enum AnisetteProvider {
                 return try await fetchRemote(handler: handler, forcePreferredServer: true)
             }
         } else {
-            debugLog("[AnisetteProvider] Fetching anisette via remote server...")
-            return try await fetchRemote(handler: handler)
+            debugLog("[AnisetteProvider] Fetching anisette via the preferred remote Windows ADI server...")
+            return try await fetchRemote(handler: handler, forcePreferredServer: true)
         }
     }
 
