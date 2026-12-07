@@ -108,7 +108,7 @@ public actor AnisetteServersManager {
         let active = items.filter { !$0.isHidden }.map(\.address)
         let currentURL = UserDefaults.standard.menuAnisetteURL
         let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
-        if !active.contains(currentURL) {
+        if !active.contains(currentURL) || currentURL == "https://ani.sidestore.io" {
             UserDefaults.standard.menuAnisetteURL = active.first(where: { $0 == preferredURL }) ?? active.first ?? preferredURL
         }
     }
@@ -348,7 +348,14 @@ public actor AnisetteServersManager {
 
         let sourceURL = sourceURLString ?? (UserDefaults.standard.menuAnisetteList.isEmpty ? AnisetteServersManager.defaultSource : UserDefaults.standard.menuAnisetteList)
 
-        let remoteServers = try await fetchRemoteServers(serverSource: sourceURL)
+        var remoteServers = try await fetchRemoteServers(serverSource: sourceURL)
+        let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
+        if !remoteServers.contains(where: { $0.address == preferredURL }) {
+            remoteServers.insert(Server(name: "jkcoxson (Windows ADI)", address: preferredURL), at: 0)
+        } else if let preferredIndex = remoteServers.firstIndex(where: { $0.address == preferredURL }) {
+            let preferred = remoteServers.remove(at: preferredIndex)
+            remoteServers.insert(preferred, at: 0)
+        }
         let localItems = loadLocalServers()
 
         var mergedItems: [AnisetteServerItem] = []
