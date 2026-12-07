@@ -143,12 +143,12 @@ def build():
     run("mkdir -p build/logs")
     run(
         "set -o pipefail && "
-        "NSUnbufferedIO=YES make -B build "
+        "NSUnbufferedIO=YES make build "
         "2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions"
     )
     run("make fakesign | tee -a build/logs/build.log")
     run("make ipa | tee -a build/logs/build.log")
-    run("zip -r -9 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
+    run("zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
 
 # ----------------------------------------------------------
 # TESTS BUILD
