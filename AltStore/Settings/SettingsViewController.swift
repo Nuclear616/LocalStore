@@ -267,6 +267,8 @@ final class SettingsViewController: UITableViewController
         self.versionLabel.setNeedsUpdateConstraints()
         
         self.tableView.contentInset.bottom = 40
+        // Remove the legacy footer containing SideStore social links and version details.
+        self.tableView.tableFooterView = nil
         
         self.update()
         
@@ -625,7 +627,7 @@ private extension SettingsViewController
     {
         switch section
         {
-        case .patreon: return true
+        case .patreon, .display: return true
         // case .macDirtyCow:
         //     let isHidden = !(UserDefaults.standard.isCowExploitSupported && UserDefaults.standard.isDebugModeEnabled)
         //     return isHidden
