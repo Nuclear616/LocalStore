@@ -55,8 +55,10 @@ jobs:
 
       - name: Render canonical LocalStore app icon
         run: |
-          python3 -m pip install --quiet cairosvg pillow
-          python3 scripts/ci/generate_localstore_icon.py
+          if ! pkg-config --exists cairo; then brew install cairo; fi
+          python3 -m venv build/icon-venv
+          build/icon-venv/bin/pip install --quiet cairosvg pillow
+          build/icon-venv/bin/python scripts/ci/generate_localstore_icon.py
           python3 - <<'PY'
           import json
           from pathlib import Path
