@@ -222,6 +222,12 @@ final class SettingsViewController: UITableViewController
     }
 
 
+    /// Starts the existing Apple ID sign-in flow from the compact account menu.
+    func startSignInFromAccountMenu()
+    {
+        self.signIn()
+    }
+
     override func viewDidLoad()
     {
         super.viewDidLoad()
