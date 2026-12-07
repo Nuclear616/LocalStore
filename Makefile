@@ -192,7 +192,7 @@ endif
 build:
 	@echo ">>>>>>>>> BUILD_CONFIG is set to '$(BUILD_CONFIG)', Building for $(BUILD_CONFIG) mode! <<<<<<<<<<"
 	@echo ""
-	@xcodebuild archive -archivePath ./SideStore \
+	@xcodebuild archive -archivePath ./SideStore -derivedDataPath ./build/DerivedData \
 		$(COMMON_BUILD_SETTINGS)
 
 build-and-test:
@@ -273,7 +273,7 @@ ipa:
 	mkdir -p Payload/SideStore.app
 	cp -R SideStore.xcarchive/Products/Applications/SideStore.app/ Payload/SideStore.app/
 	rm -f     SideStore.ipa
-	zip -r SideStore.ipa Payload
+	zip -r -0 SideStore.ipa Payload
 	rm -rf Payload*/
 
 # Global Variables
