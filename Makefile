@@ -1,7 +1,7 @@
 default: build			# default target for the "make" command
 
 SHELL := /bin/bash
-.PHONY: help ios update tvos
+.PHONY: help ios update tvos build build-and-test build-tests run-tests fakesign fakesign-apps fakesign-sidebackup ipa clean clean-build
 
 RUBY := $(shell command -v ruby 2>/dev/null)
 HOMEBREW := $(shell command -v brew 2>/dev/null)
