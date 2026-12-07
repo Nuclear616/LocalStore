@@ -133,12 +133,15 @@ extension SourceHeaderView
             self.websiteImageView.isHidden = true
         }
         
-        self.iconImageView.image = nil
-        if let iconURL = source.effectiveIconURL
-        {
-            Task { [weak self] in
-                guard let self else { return }
-                self.iconImageView.image = try? await ImagePipeline.shared.image(for: iconURL)
+        if source.identifier == Source.altStoreIdentifier {
+            self.iconImageView.image = UIImage(named: "LocalStoreSourceIcon")
+        } else {
+            self.iconImageView.image = nil
+            if let iconURL = source.effectiveIconURL {
+                Task { [weak self] in
+                    guard let self else { return }
+                    self.iconImageView.image = try? await ImagePipeline.shared.image(for: iconURL)
+                }
             }
         }
     }
