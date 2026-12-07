@@ -82,6 +82,7 @@ struct SideJITServerConfigView: View {
     @State private var showCopiedToast = false
     @State private var isImportingStikJITPairingFile = false
     @State private var pairingFileError: String?
+    @State private var hasStikJITPairingFile = StikJITPairingStore.hasPairingFile
 
     var body: some View {
         List {
@@ -123,6 +124,7 @@ struct SideJITServerConfigView: View {
                 let selectedURL = try result.get().first
                 guard let selectedURL else { return }
                 try StikJITPairingStore.importPairingFile(from: selectedURL)
+                hasStikJITPairingFile = true
             } catch {
                 pairingFileError = error.localizedDescription
             }
@@ -147,10 +149,10 @@ struct SideJITServerConfigView: View {
         ) {
             HStack {
                 Label(
-                    StikJITPairingStore.hasPairingFile ? "Pairing File Imported" : "No Pairing File",
-                    systemImage: StikJITPairingStore.hasPairingFile ? "checkmark.circle.fill" : "exclamationmark.circle"
+                    hasStikJITPairingFile ? "Pairing File Imported" : "No Pairing File",
+                    systemImage: hasStikJITPairingFile ? "checkmark.circle.fill" : "exclamationmark.circle"
                 )
-                .foregroundColor(StikJITPairingStore.hasPairingFile ? .green : .secondary)
+                .foregroundColor(hasStikJITPairingFile ? .green : .secondary)
                 Spacer()
             }
 
@@ -160,10 +162,11 @@ struct SideJITServerConfigView: View {
                 Label("Import Pairing File", systemImage: "doc.badge.plus")
             }
 
-            if StikJITPairingStore.hasPairingFile {
+            if hasStikJITPairingFile {
                 SwiftUI.Button(role: .destructive) {
                     do {
                         try StikJITPairingStore.removePairingFile()
+                        hasStikJITPairingFile = false
                     } catch {
                         pairingFileError = error.localizedDescription
                     }
