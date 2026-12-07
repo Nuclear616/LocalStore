@@ -205,6 +205,10 @@ public class Source: BaseEntity, Decodable
             
             // Updates identifier + apps & newsItems
             try self.setSourceURL(sourceURL)
+            if self.identifier == Source.altStoreIdentifier {
+                self.name = "LocalStore"
+                self.tintColor = UIColor(hexString: "#F20D2F")
+            }
             
             
             // NOTE: Source ID is just normalized sourceURL. coz normalized url is the primary key which needs to be unique
@@ -361,7 +365,7 @@ public extension Source
     class func makeAltStoreSource(in context: NSManagedObjectContext) -> Source
     {
         let source = Source(context: context)
-        source.name = "SideStore Offical"
+        source.name = "LocalStore"
         source.groupID = Source.altStoreGroupIdentifier
         source.identifier = Source.altStoreIdentifier
         try! source.setSourceURL(Source.altStoreSourceURL)
