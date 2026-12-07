@@ -107,8 +107,9 @@ public actor AnisetteServersManager {
 
         let active = items.filter { !$0.isHidden }.map(\.address)
         let currentURL = UserDefaults.standard.menuAnisetteURL
-        if !active.contains(currentURL), let first = active.first {
-            UserDefaults.standard.menuAnisetteURL = first
+        let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
+        if !active.contains(currentURL) {
+            UserDefaults.standard.menuAnisetteURL = active.first(where: { $0 == preferredURL }) ?? active.first ?? preferredURL
         }
     }
 
