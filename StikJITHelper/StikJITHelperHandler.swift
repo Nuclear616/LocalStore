@@ -57,7 +57,7 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
             }
 
             let pairingURL = cacheRoot.appendingPathComponent("pairing-\(UUID().uuidString).plist")
-            try pairingData.write(to: pairingURL, options: .atomic)
+            try pairingData.write(to: pairingURL, options: [.atomic, .completeFileProtectionUnlessOpen])
             defer { try? manager.removeItem(at: pairingURL) }
 
             switch request.operation {
