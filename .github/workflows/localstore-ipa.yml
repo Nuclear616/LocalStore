@@ -1,4 +1,5 @@
 name: LocalStore IPA Build
+# CI includes the source-feed and pairing-file migration branch.
 # Rebuild after resolving the conflicting Anisette package graph.
 
 on:
