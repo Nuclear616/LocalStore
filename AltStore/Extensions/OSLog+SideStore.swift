@@ -9,7 +9,7 @@
 import Foundation
 import OSLog
 
-public let customLog = OSLog(subsystem: "org.sidestore.sidestore",
+public let customLog = OSLog(subsystem: "com.nuclearcorez.localstore",
                       category: "ios")
 
 
