@@ -58,17 +58,20 @@ class InsetGroupTableViewCell: UITableViewCell
         self.selectionStyle = .none
         
         self.separatorView.translatesAutoresizingMaskIntoConstraints = false
-        self.separatorView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+        self.separatorView.backgroundColor = UIColor.white.withAlphaComponent(0.07)
         self.addSubview(self.separatorView)
         
         self.insetView.layer.masksToBounds = true
-        self.insetView.layer.cornerRadius = 16
+        self.insetView.layer.cornerRadius = 18
+        self.insetView.layer.cornerCurve = .continuous
+        self.insetView.layer.borderWidth = 1
+        self.insetView.layer.borderColor = UIColor(red: 0.95, green: 0.08, blue: 0.19, alpha: 0.16).cgColor
         
         // Get the preferred background color from Interface Builder if set.
         if let bgColor = self.backgroundColor, bgColor != .clear {
-            self.insetView.backgroundColor = bgColor
+            self.insetView.backgroundColor = UIColor(red: 0.085, green: 0.085, blue: 0.10, alpha: 1)
         } else {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+            self.insetView.backgroundColor = UIColor(red: 0.085, green: 0.085, blue: 0.10, alpha: 1)
         }
         self.backgroundColor = nil
         
@@ -141,11 +144,11 @@ private extension InsetGroupTableViewCell
         
         if self.isSelectable && (self.isHighlighted || self.isSelected)
         {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+            self.insetView.backgroundColor = UIColor(red: 0.20, green: 0.055, blue: 0.075, alpha: 1)
         }
         else
         {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+            self.insetView.backgroundColor = UIColor(red: 0.085, green: 0.085, blue: 0.10, alpha: 1)
         }
     }
 }
