@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: localstore-ipa-${{ github.ref }}
+  group: localstore-ipa-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -80,7 +80,6 @@ jobs:
           gem install xcodeproj --no-document
           ruby scripts/ci/integrate_stikjit_project.rb
           plutil -lint AltStore.xcodeproj/project.pbxproj
-          xcodebuild -list -project AltStore.xcodeproj
 
       - name: Render canonical LocalStore app icon
         run: |
