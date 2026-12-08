@@ -266,7 +266,15 @@ final class SettingsViewController: UITableViewController
         self.versionLabel.lineBreakMode = .byWordWrapping
         self.versionLabel.setNeedsUpdateConstraints()
         
-        self.tableView.contentInset.bottom = 40
+        self.tableView.contentInset = UIEdgeInsets(top: 12, left: 0, bottom: 40, right: 0)
+        self.tableView.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+        self.tableView.separatorStyle = .none
+        self.tableView.sectionHeaderTopPadding = 10
+        self.tableView.estimatedSectionHeaderHeight = 44
+        self.tableView.estimatedSectionFooterHeight = 18
+        self.tableView.rowHeight = UITableView.automaticDimension
+        self.tableView.estimatedRowHeight = 58
+        self.view.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
         // Remove the legacy footer containing SideStore social links and version details.
         self.tableView.tableFooterView = nil
         
@@ -504,6 +512,13 @@ private extension SettingsViewController
     {
         settingsHeaderFooterView.primaryLabel.isHidden = !isHeader
         settingsHeaderFooterView.secondaryLabel.isHidden = isHeader
+        settingsHeaderFooterView.backgroundView?.backgroundColor = .clear
+        settingsHeaderFooterView.contentView.backgroundColor = .clear
+        settingsHeaderFooterView.primaryLabel.textColor = UIColor(red: 1.0, green: 0.22, blue: 0.31, alpha: 1)
+        settingsHeaderFooterView.primaryLabel.font = .systemFont(ofSize: 12, weight: .bold)
+        settingsHeaderFooterView.primaryLabel.letterSpacing = 1.1
+        settingsHeaderFooterView.secondaryLabel.textColor = UIColor.white.withAlphaComponent(0.52)
+        settingsHeaderFooterView.secondaryLabel.font = .systemFont(ofSize: 12, weight: .regular)
         settingsHeaderFooterView.button.isHidden = true
         
         settingsHeaderFooterView.layoutMargins.bottom = isHeader ? 0 : 8
