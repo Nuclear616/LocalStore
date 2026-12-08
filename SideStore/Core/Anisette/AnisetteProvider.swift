@@ -43,11 +43,19 @@ enum AnisetteProvider {
                     throw error
                 }
 
-                // Apple rejected the on-device ADI registration. Switch to the configured
-                // remote Anisette provider instead of repeatedly retrying the failing flow.
+                // A PTM/TK 401 commonly means the cached ADI provisioning blob is no
+                // longer accepted by Apple. Do not send that same rejected blob to the
+                // remote provider: clear it so the remote ADI flow can provision afresh.
                 UserDefaults.standard.useOnDeviceAnisette = false
-                debugLog("[AnisetteProvider] On-device Apple PTM/TK returned HTTP 401. Falling back to the configured remote Anisette server.")
-                return try await fetchRemote(handler: handler, forcePreferredServer: true)
+                AnisetteConfigManager.shared.anisetteAdiBlob = nil
+                SideSign.AnisetteDataManager.shared.clearCache()
+                debugLog("[AnisetteProvider] On-device Apple PTM/TK returned HTTP 401. Cleared the cached ADI blob and switching to remote Anisette provisioning.")
+                do {
+                    return try await fetchRemote(handler: handler, forcePreferredServer: true)
+                } catch {
+                    debugLog("[AnisetteProvider] Remote Anisette fallback also failed after clearing the rejected ADI blob: \\(error)")
+                    throw error
+                }
             }
         } else {
             debugLog("[AnisetteProvider] Fetching anisette via the preferred remote Windows ADI server...")
