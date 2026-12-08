@@ -938,7 +938,7 @@ private extension SettingsViewController
     
     @IBAction func followAltStoreGitHub()
     {
-        UIApplication.shared.open(AppConstants.URLs.sideStoreGitHub, options: [:])
+        UIApplication.shared.open(AppConstants.URLs.localStoreGitHub, options: [:])
     }
 }
 
@@ -1241,51 +1241,15 @@ extension SettingsViewController
             switch row
             {
             case .sendFeedback:
-                let alertController = UIAlertController(title: "Send Feedback", message: "Choose a method to send feedback:", preferredStyle: .actionSheet)
-                
-                // Option 1: GitHub
-                alertController.addAction(UIAlertAction(title: "GitHub", style: .default) { _ in
-                    self.openWebURL(AppConstants.URLs.sideStoreIssues, preferredTintColor: .altPrimary)
+                let alertController = UIAlertController(
+                    title: "LocalStore Feedback",
+                    message: "Open the LocalStore GitHub issue tracker to report a problem or suggest an improvement.",
+                    preferredStyle: .alert
+                )
+                alertController.addAction(UIAlertAction(title: "Open GitHub", style: .default) { _ in
+                    self.openWebURL(AppConstants.URLs.localStoreIssues, preferredTintColor: .altPrimary)
                 })
-                
-                // Option 2: Discord
-                alertController.addAction(UIAlertAction(title: "Discord", style: .default) { _ in
-                    self.openWebURL(AppConstants.URLs.sideStoreDiscord, preferredTintColor: .altPrimary)
-                })
-                
-                #if !os(tvOS)
-                // Option 3: Mail
-                alertController.addAction(UIAlertAction(title: "Send Email", style: .default) { _ in
-                    if MFMailComposeViewController.canSendMail() {
-                        let mailViewController = MFMailComposeViewController()
-                        mailViewController.mailComposeDelegate = self
-                        mailViewController.setToRecipients(["support@sidestore.io"])
-
-                        // TODO: MARKETING_VERSION is going to be set anyways so this needs to be fixed for beta
-                        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                            mailViewController.setSubject("LocalStore Beta \(version) Feedback")
-                        } else {
-                            mailViewController.setSubject("LocalStore Beta Feedback")
-                        }
-
-                       self.present(mailViewController, animated: true, completion: nil)
-                    } else {
-                      let toastView = ToastView(text: NSLocalizedString("Cannot Send Mail", comment: ""), detailText: nil)
-                      toastView.show(in: self)
-                    }
-                })
-                #endif
-                
-                // Cancel action
                 alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
-                
-                // For iPad: Set the source view if presenting on iPad to avoid crashes
-                if let popoverController = alertController.popoverPresentationController {
-                    popoverController.sourceView = self.view
-                    popoverController.sourceRect = self.view.bounds
-                }
-                
-                // Present the action sheet
                 self.present(alertController, animated: true, completion: nil)
                 
             case .refreshSideJITServer:
