@@ -39,6 +39,7 @@ public final class ThemeManager: ObservableObject {
     @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(isLiquidGlassEnabled, forKey: Self.liquidGlassUserDefaultsKey)
+            Self.applySystemBarAppearance(liquidGlassEnabled: isLiquidGlassEnabled)
             NotificationCenter.default.post(name: Self.themeDidChangeNotification, object: nil)
         }
     }
@@ -61,6 +62,35 @@ public final class ThemeManager: ObservableObject {
             self.primaryColor = color
         } else {
             self.primaryColor = .defaultAltPrimary
+        }
+        Self.applySystemBarAppearance(liquidGlassEnabled: self.isLiquidGlassEnabled)
+    }
+
+    /// Restores the opaque pre-iOS-26 bar appearance when Liquid Glass is disabled.
+    private static func applySystemBarAppearance(liquidGlassEnabled: Bool) {
+        let navigationAppearance = UINavigationBarAppearance()
+        let tabAppearance = UITabBarAppearance()
+
+        if liquidGlassEnabled {
+            navigationAppearance.configureWithDefaultBackground()
+            tabAppearance.configureWithDefaultBackground()
+        } else {
+            navigationAppearance.configureWithOpaqueBackground()
+            navigationAppearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+            navigationAppearance.shadowColor = .clear
+            tabAppearance.configureWithOpaqueBackground()
+            tabAppearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+            tabAppearance.shadowColor = .clear
+        }
+
+        navigationAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        navigationAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        UINavigationBar.appearance().standardAppearance = navigationAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navigationAppearance
+        UINavigationBar.appearance().compactAppearance = navigationAppearance
+        UITabBar.appearance().standardAppearance = tabAppearance
+        if #available(iOS 15.0, *) {
+            UITabBar.appearance().scrollEdgeAppearance = tabAppearance
         }
     }
 
