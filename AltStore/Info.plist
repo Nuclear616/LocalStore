@@ -68,7 +68,9 @@
 			<string>LocalStore Backup</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>localstore-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 				<string>sidestore-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+				<string>sidestore-com.SideStore.SideStore</string>
 			</array>
 		</dict>
 	</array>
@@ -82,6 +84,8 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>localstore</string>
+		<string>localstore-com.nuclearcorez.localstore</string>
+		<string>sidestore-com.nuclearcorez.localstore</string>
 		<string>sidestore-com.SideStore.SideStore</string>
 		<string>sidestore-com.SideStore.SideStore.Beta</string>
 		<string>localdevvpn</string>
@@ -176,7 +180,7 @@
 	</array>
 	<key>OSLogPreferences</key>
 	<dict>
-		<key>com.SideStore.SideStore</key>
+		<key>com.nuclearcorez.localstore</key>
 		<dict>
 			<key>AltJIT</key>
 			<dict>
