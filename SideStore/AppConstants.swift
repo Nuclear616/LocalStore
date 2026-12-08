@@ -23,13 +23,6 @@ public enum AppConstants {
         public static let legacyFileName = "\(legacyName).sqlite"
     }
 
-    public enum Proxy {
-        public static let address             = MinimuxerConstants.empServerHost
-        public static let defaultPort: UInt16 = MinimuxerConstants.empServerPort
-        public static let port                = String(defaultPort)
-        public static let serverURL           = "\(address):\(port)"
-    }
-    
     public enum Connection {
         public static let defaultOverrideIP     = "10.7.0.1"
         public static let defaultRemoteServerIP = "10.7.0.1"
