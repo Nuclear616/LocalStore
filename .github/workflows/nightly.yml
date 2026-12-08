@@ -1,4 +1,4 @@
-name: Nightly SideStore Build
+name: Nightly LocalStore Build
 
 on:
   push:
@@ -208,21 +208,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.build_gate.outputs.should_skip != 'true'
         with:
-          name: SideStore-${{ env.MARKETING_VERSION }}.ipa
-          path: SideStore.ipa
+          name: LocalStore-${{ env.MARKETING_VERSION }}.ipa
+          path: LocalStore.ipa
       - uses: actions/upload-artifact@v4
         if: steps.build_gate.outputs.should_skip != 'true'
         with:
-          name: SideStore-${{ env.MARKETING_VERSION }}-dSYMs.zip
-          path: SideStore.dSYMs.zip
+          name: LocalStore-${{ env.MARKETING_VERSION }}-dSYMs.zip
+          path: LocalStore.dSYMs.zip
 
       - uses: actions/checkout@v4
         if: steps.build_gate.outputs.should_skip != 'true' && env.DEPLOY_KEY != ''
         with:
-          repository: "SideStore/apps-v2.json"
-          ref: "main"
+          repository: "Nuclear616/LocalStore"
+          ref: "feature/localstore-sources-pairing"
           token: ${{ secrets.CROSS_REPO_PUSH_KEY }}
-          path: "SideStore/apps-v2.json"
+          path: "LocalStoreSource"
 
       - name: Generate Metadata
         if: steps.build_gate.outputs.should_skip != 'true'
@@ -244,13 +244,14 @@ jobs:
       - name: Deploy
         if: steps.build_gate.outputs.should_skip != 'true' && env.DEPLOY_KEY != ''
         run: |
-          SOURCE_JSON="_includes/source.json"
+          SOURCE_JSON="localstore-source.json"
 
           python3 scripts/ci/workflow.py deploy \
-            SideStore/apps-v2.json \
+            LocalStoreSource \
             "$SOURCE_JSON" \
             "$CHANNEL" \
-            "$MARKETING_VERSION"
+            "$MARKETING_VERSION" \
+            "feature/localstore-sources-pairing"
       
 
       # --------------------------------------------------
