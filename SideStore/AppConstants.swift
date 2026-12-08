@@ -135,13 +135,11 @@ public enum AppConstants {
         public static let appleAuthDevices          = Constants.URLs.appleAuthDevices
         public static let appleAccount              = URL(string: "https://account.apple.com")!
 
-        // SideStore Documentation & Community URLs
+        // Upstream technical documentation remains linked for shared protocols.
         public static let pairingDocumentation      = URL(string: "https://docs.sidestore.io/docs/advanced/pairing-file")!
         public static let errorCodesDocumentation   = URL(string: "https://docs.sidestore.io/docs/troubleshooting/error-codes")!
-        public static let sideStoreWebsite          = URL(string: "https://sidestore.io")!
-        public static let sideStoreGitHub           = URL(string: "https://github.com/SideStore")!
-        public static let sideStoreIssues           = URL(string: "https://github.com/SideStore/SideStore/issues")!
-        public static let sideStoreDiscord          = URL(string: "https://discord.gg/sidestore-949183273383395328")!
+        public static let localStoreGitHub           = URL(string: "https://github.com/nuclearcorez/LocalStore")!
+        public static let localStoreIssues           = URL(string: "https://github.com/nuclearcorez/LocalStore/issues")!
     }
 
     public enum Minimuxer {
