@@ -287,7 +287,7 @@ struct StikJITView: View {
             return
         }
         busyBundleID = app.id
-        statusMessage = "Launching \(app.name)…"
+        statusMessage = "Enabling JIT for \(app.name)…"
         Task {
             do {
                 guard let pid = app.processID else {
