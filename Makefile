@@ -170,14 +170,14 @@ BUNDLE_ID_SUFFIX ?=
 # Common build settings for xcodebuild
 COMMON_BUILD_SETTINGS = \
 	-project AltStore.xcodeproj \
-	-scheme SideStore \
+	-scheme LocalStore \
 	-sdk iphoneos \
 	-configuration $(BUILD_CONFIG) \
 	CODE_SIGNING_REQUIRED=NO \
 	AD_HOC_CODE_SIGNING_ALLOWED=YES \
 	CODE_SIGNING_ALLOWED=NO \
 	DEVELOPMENT_TEAM=XYZ0123456 \
-	ORG_IDENTIFIER=com.SideStore
+	ORG_IDENTIFIER=com.nuclearcorez
 
 # Append MARKETING_VERSION if it’s not empty (coz otherwise the blank entry becomes override)
 ifneq ($(strip $(MARKETING_VERSION)),)
@@ -192,7 +192,7 @@ endif
 build:
 	@echo ">>>>>>>>> BUILD_CONFIG is set to '$(BUILD_CONFIG)', Building for $(BUILD_CONFIG) mode! <<<<<<<<<<"
 	@echo ""
-	@xcodebuild archive -archivePath ./SideStore.xcarchive -derivedDataPath ./build/DerivedData \
+	@xcodebuild archive -archivePath ./LocalStore.xcarchive -derivedDataPath ./build/DerivedData \
 		$(COMMON_BUILD_SETTINGS)
 
 build-and-test:
@@ -247,35 +247,35 @@ sim-boot-check:
 
 clean-build:
 	@echo "Cleaning build artifacts..."
-	@xcodebuild clean -project AltStore.xcodeproj -scheme SideStore
+	@xcodebuild clean -project AltStore.xcodeproj -scheme LocalStore
 
 fakesign-apps:
-	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
-	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
-	ldid -SAltWidget/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
-	ldid -SAltStore/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/SideStore
+	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
+	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
+	ldid -SAltWidget/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
+	ldid -SAltStore/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/SideStore
 
 fakesign-sidebackup:	
 	@echo ''
 	@echo "fake-signing sidebackup even though it will get resigned, only to retain its entitlements (appGroups)"
-	unzip -q -o SideStore.xcarchive/Products/Applications/SideStore.app/SideBackup.ipa -d SideStore.xcarchive/Products/Applications/SideStore.app/
-	ldid -SSideBackup/SideBackup.entitlements SideStore.xcarchive/Products/Applications/SideStore.app/Payload/SideBackup.app/SideBackup
-	pushd "SideStore.xcarchive/Products/Applications/SideStore.app/"  > /dev/null; \
+	unzip -q -o LocalStore.xcarchive/Products/Applications/LocalStore.app/SideBackup.ipa -d LocalStore.xcarchive/Products/Applications/LocalStore.app/
+	ldid -SSideBackup/SideBackup.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/Payload/SideBackup.app/SideBackup
+	pushd "LocalStore.xcarchive/Products/Applications/LocalStore.app/"  > /dev/null; \
 	rm -f     SideBackup.ipa; \
 	zip -r SideBackup.ipa Payload; \
 	popd  > /dev/null
-	@rm -rf SideStore.xcarchive/Products/Applications/SideStore.app/Payload
+	@rm -rf LocalStore.xcarchive/Products/Applications/LocalStore.app/Payload
 
 fakesign: fakesign-apps fakesign-sidebackup				
 
 
 ipa:
 	@echo ''
-	@echo "fake-signing sidestore"
-	mkdir -p Payload/SideStore.app
-	cp -R SideStore.xcarchive/Products/Applications/SideStore.app/ Payload/SideStore.app/
-	rm -f     SideStore.ipa
-	zip -r -0 SideStore.ipa Payload
+	@echo "fake-signing LocalStore"
+	mkdir -p Payload/LocalStore.app
+	cp -R LocalStore.xcarchive/Products/Applications/LocalStore.app/ Payload/LocalStore.app/
+	rm -f     LocalStore.ipa
+	zip -r -0 LocalStore.ipa Payload
 	rm -rf Payload*/
 
 # Global Variables
@@ -385,5 +385,5 @@ clean-sidebackup:
     #@rm -f AltStore/Resources/SideBackup.ipa
 
 clean: clean-sidebackup
-	@rm -rf SideStore.ipa
+	@rm -rf LocalStore.ipa
 	@rm -rf build/
