@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/builtin-vpn-emproxy
+      - feature/stikjit-integration
   workflow_dispatch:
     inputs:
       failsafe_mode:
