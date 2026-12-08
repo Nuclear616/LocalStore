@@ -26,6 +26,21 @@ enum StikJITPairingStore {
         FileManager.default.fileExists(atPath: pairingFileURL.path)
     }
 
+    /// Copies SideStore's existing RemotePairing record into StikJIT's
+    /// expected location. The pairing data remains local and is never logged.
+    /// Lockdown pairing records are intentionally not copied: StikJIT needs
+    /// the RemotePairing record used by the iOS 17.4+ flow.
+    @discardableResult
+    static func importSideStorePairingFileIfAvailable() throws -> Bool {
+        let sideStoreURL = PairingFileManager.shared.pairingFileURL(for: .rppairing)
+        guard FileManager.default.fileExists(atPath: sideStoreURL.path) else {
+            return false
+        }
+
+        try importPairingFile(from: sideStoreURL)
+        return true
+    }
+
     /// Imports a pairing record from Files or another document provider.
     /// The record is parsed before being stored and is never logged.
     static func importPairingFile(from sourceURL: URL) throws {
