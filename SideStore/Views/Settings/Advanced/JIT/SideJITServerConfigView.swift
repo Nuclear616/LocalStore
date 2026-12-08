@@ -113,6 +113,13 @@ struct SideJITServerConfigView: View {
             alignment: .bottom
         )
         .onAppear {
+            do {
+                if try StikJITPairingStore.importSideStorePairingFileIfAvailable() {
+                    hasStikJITPairingFile = true
+                }
+            } catch {
+                pairingFileError = error.localizedDescription
+            }
             refreshServerState()
         }
         .fileImporter(
