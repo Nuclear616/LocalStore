@@ -230,7 +230,7 @@
 			target = BF989166250AABF3002ACF50 /* AltWidgetExtension */;
 		};
 
-        C10000000000000000000024 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, ); target = C10000000000000000000010 /* StikJITHelper */; };
+        C10000000000000000000024 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, StikJITHelper.entitlements, ); target = C10000000000000000000010 /* StikJITHelper */; };
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
