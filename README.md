@@ -1,47 +1,36 @@
-# SideStore
+# LocalStore
 
-> SideStore is an *untethered, community driven* alternative app store for non-jailbroken iOS devices 
+LocalStore is an iOS app for installing, signing, and refreshing apps on-device using an Apple ID.
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://makeapullrequest.com)
-[![Nightly SideStore build](https://github.com/SideStore/SideStore/actions/workflows/nightly.yml/badge.svg)](https://github.com/SideStore/SideStore/actions/workflows/nightly.yml)
-[![.github/workflows/beta.yml](https://github.com/SideStore/SideStore/actions/workflows/beta.yml/badge.svg)](https://github.com/SideStore/SideStore/actions/workflows/beta.yml)
-[![Discord](https://img.shields.io/discord/949183273383395328?label=Discord)](https://dis.sidestore.io)
+It is a community-maintained sideloading app built on the foundations of the open-source iOS sideloading ecosystem. LocalStore keeps the familiar app-management workflow while developing its own identity, configuration, and additional device-side features.
 
-![Alt](https://repobeats.axiom.co/api/embed/3a329ce95955690b9a9366f8d5598626a847d96c.svg "Repobeats analytics image")
+## Features
 
-SideStore is an iOS application that allows you to sideload apps onto your iOS device with just your Apple ID. SideStore resigns apps with your personal development certificate, and then uses a [specially designed VPN](https://github.com/jkcoxson/em_proxy) in order to trick iOS into installing them. SideStore will periodically "refresh" your apps in the background, to keep their normal 7-day development period from expiring.
-
-SideStore's goal is to provide an untethered sideloading experience. It's a community driven fork of [AltStore](https://github.com/rileytestut/AltStore), and has already implemented some of the community's most-requested features.
-
-(Contributions are welcome! 🙂)
+- Install and manage sideloaded apps.
+- Sign apps with an Apple ID and a personal development certificate.
+- Refresh installed apps to help keep their signing period from expiring.
+- Import IPA files and manage app signing.
+- Configure pairing, network discovery, and developer services.
+- Experimental built-in connectivity and JIT-related integrations are under active development.
 
 ## Requirements
-- Xcode 15
-- iOS 14+
-- Rustup (`brew install rustup`)
 
-Why iOS 14? Targeting such a recent version of iOS allows us to accelerate development, especially since not many developers have older devices to test on. This is corrobated by the fact that SwiftUI support is much better, allowing us to transistion to a more modern UI codebase.
-## Project Overview
+- iOS version supported by the current build.
+- An Apple ID for signing.
+- A valid pairing configuration for features that require device communication.
 
-### SideStore
-SideStore is a just regular, sandboxed iOS application. The AltStore app target contains the vast majority of SideStore's functionality, including all the logic for downloading and updating apps through SideStore. SideStore makes heavy use of standard iOS frameworks and technologies most iOS developers are familiar with.
+## Building
 
-### EM Proxy
-[EM Proxy](https://github.com/jkcoxson/em_proxy) powers the defining feature of SideStore: untethered app installation. By leveraging a custom-built App Store app with additional entitlements ([LocalDevVPN](https://github.com/jkcoxson/LocalDevVPN)) to create the VPN tunnel for us, it allows SideStore to take advantage of [Jitterbug](https://github.com/osy/Jitterbug)'s loopback method without requiring a paid developer account.
+The project is built with the GitHub Actions workflow:
 
-### Minimuxer
-[Minimuxer](https://github.com/jkcoxson/minimuxer) is a lockdown muxer that can run inside iOS’s sandbox. It replicates Apple’s usbmuxd protocol on macOS to “discover” devices to interface with LocalDevVPN on-device.
+[LocalStore IPA Build](https://github.com/nuclearcorez/LocalStore/actions/workflows/localstore-ipa.yml)
 
-### Roxas
-[Roxas](https://github.com/rileytestut/roxas) is Riley Testut's internal framework from AltStore used across many of their iOS projects, developed to simplify a variety of common tasks used in iOS development.
+Builds and artifacts are available from the repository's Actions page.
 
-We're hoping to eventually eliminate our dependency on it, as it increases the amount of unnecessary Objective-C in the project.
+## Upstream acknowledgements
 
-## Contributing/Compilation Instructions
+LocalStore incorporates and adapts open-source work from the [original sideloading project](https://github.com/SideStore/SideStore), [AltStore](https://github.com/rileytestut/AltStore), and their respective contributors. Their upstream licenses and copyright notices remain applicable to the portions of code they cover.
 
-Please see [CONTRIBUTING.md](./CONTRIBUTING.md)
+## License
 
-## Licensing
-
-This project is licensed under the **AGPLv3 license**.
+This project is licensed under the GNU Affero General Public License v3.0. See [LICENSE](./LICENSE) for details.
