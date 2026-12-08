@@ -113,8 +113,9 @@ extension SourceHeaderView
 {
     func configure(for source: Source)
     {
-        self.titleLabel.text = source.identifier == Source.altStoreIdentifier ? "LocalStore" : source.name
-        self.subtitleLabel.text = source.subtitle
+        let isBuiltInLocalStoreSource = source.identifier == Source.altStoreIdentifier
+        self.titleLabel.text = isBuiltInLocalStoreSource ? "LocalStore" : source.name
+        self.subtitleLabel.text = isBuiltInLocalStoreSource ? "Built-in source" : source.subtitle
         
         self.websiteImageView.tintColor = source.effectiveTintColor
         
