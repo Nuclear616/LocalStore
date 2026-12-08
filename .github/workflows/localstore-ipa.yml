@@ -6,6 +6,12 @@ on:
     branches:
       - feature/builtin-vpn-emproxy
   workflow_dispatch:
+    inputs:
+      failsafe_mode:
+        description: "Skip recoverable optional packaging items and continue where safe"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,6 +76,9 @@ jobs:
           PY
 
       - name: Build and package IPA
+        id: build
+        env:
+          FAILSAFE_MODE: ${{ github.event.inputs.failsafe_mode || 'false' }}
         run: |
           set -o pipefail
           python3 scripts/ci/workflow.py build
@@ -86,6 +95,43 @@ jobs:
           path: SideStore.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Generate failure report
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p build/logs
+          {
+            echo "LocalStore build failure report"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Commit: $GITHUB_SHA"
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Build step outcome: $BUILD_OUTCOME"
+            echo "Job status: $JOB_STATUS"
+            echo "Failsafe mode: ${{ github.event.inputs.failsafe_mode || 'false' }}"
+            echo
+            echo "Detected errors and warnings:"
+            grep -Ein -C 3 'error:|fatal error:|BUILD FAILED|failed|not found|No such file|missing' build/logs/*.log 2>/dev/null | tail -n 500 || true
+            echo
+            echo "Last 250 lines of build log:"
+            tail -n 250 build/logs/build.log 2>/dev/null || true
+            echo
+            echo "Last 250 lines of package resolution log:"
+            tail -n 250 build/logs/package-resolution.log 2>/dev/null || true
+          } > build/failure-report.txt
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalStore-FAILURE-LOGS-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            build/failure-report.txt
+            build/logs/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload build diagnostics
         if: always()
