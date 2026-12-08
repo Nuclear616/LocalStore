@@ -36,7 +36,7 @@ public final class ThemeManager: ObservableObject {
     private static let userDefaultsKey = "userCustomThemeHex"
     private static let liquidGlassUserDefaultsKey = "localStoreLiquidGlassEnabled"
 
-    @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? true {
+    @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(isLiquidGlassEnabled, forKey: Self.liquidGlassUserDefaultsKey)
             Self.applySystemBarAppearance(liquidGlassEnabled: isLiquidGlassEnabled)
@@ -66,25 +66,48 @@ public final class ThemeManager: ObservableObject {
         Self.applySystemBarAppearance(liquidGlassEnabled: self.isLiquidGlassEnabled)
     }
 
-    /// Restores the opaque pre-iOS-26 bar appearance when Liquid Glass is disabled.
+    /// Builds the navigation appearance for the selected Liquid Glass style.
+    public func navigationBarAppearance() -> UINavigationBarAppearance {
+        Self.makeNavigationBarAppearance(liquidGlassEnabled: isLiquidGlassEnabled)
+    }
+
+    /// Applies the selected style to a navigation item that overrides UIAppearance.
+    public func applyNavigationAppearance(to navigationItem: UINavigationItem) {
+        let appearance = navigationBarAppearance()
+        navigationItem.standardAppearance = appearance
+        navigationItem.scrollEdgeAppearance = appearance
+        navigationItem.compactAppearance = appearance
+    }
+
+    private static func makeNavigationBarAppearance(liquidGlassEnabled: Bool) -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        if liquidGlassEnabled {
+            appearance.configureWithDefaultBackground()
+        } else {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+            appearance.shadowColor = .clear
+        }
+        appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        return appearance
+    }
+
+    /// Restores opaque iOS 18-style bars when Liquid Glass is disabled.
     private static func applySystemBarAppearance(liquidGlassEnabled: Bool) {
-        let navigationAppearance = UINavigationBarAppearance()
+        let navigationAppearance = makeNavigationBarAppearance(liquidGlassEnabled: liquidGlassEnabled)
         let tabAppearance = UITabBarAppearance()
 
         if liquidGlassEnabled {
-            navigationAppearance.configureWithDefaultBackground()
             tabAppearance.configureWithDefaultBackground()
         } else {
-            navigationAppearance.configureWithOpaqueBackground()
-            navigationAppearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
-            navigationAppearance.shadowColor = .clear
             tabAppearance.configureWithOpaqueBackground()
             tabAppearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
             tabAppearance.shadowColor = .clear
         }
 
-        navigationAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
-        navigationAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        UINavigationBar.appearance().isTranslucent = liquidGlassEnabled
+        UITabBar.appearance().isTranslucent = liquidGlassEnabled
         UINavigationBar.appearance().standardAppearance = navigationAppearance
         UINavigationBar.appearance().scrollEdgeAppearance = navigationAppearance
         UINavigationBar.appearance().compactAppearance = navigationAppearance
