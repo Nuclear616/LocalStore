@@ -34,11 +34,6 @@ public final class AppBootManager {
         debugLog("[AppBootManager] startMinimuxer() entered")
         defer { debugLog("[AppBootManager] startMinimuxer() exited") }
         
-        if UserDefaults.standard.enableEMPforWireguard {
-            debugLog("[AppBootManager] Starting EMProxy before minimuxer...")
-            try await startEMProxy()
-        }
-
         let preferred = PairingFileManager.shared.preferredProtocol
         try await minimuxerStart(pairingFile, preferred: preferred)
         
