@@ -150,7 +150,7 @@ def main():
         "size": file_size(ipa_path),
         "sha256": sha256(ipa_path),
         "download_url": (
-            "https://github.com/nuclearcorez/LocalStore/releases/download/"
+            "https://github.com/Nuclear616/LocalStore/releases/download/"
             f"{args.release_tag}/LocalStore.ipa"
         ),
         "localized_description": localized_description,
