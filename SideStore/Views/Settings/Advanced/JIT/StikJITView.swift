@@ -27,6 +27,12 @@ struct StikJITView: View {
     var body: some View {
         List {
             Section {
+                if let unavailableReason = StikJITHelperClient.unavailableReason {
+                    Text(unavailableReason)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
                 HStack {
                     Label(
                         StikJITPairingStore.hasPairingFile ? "Pairing file ready" : "Pairing file missing",
@@ -40,6 +46,11 @@ struct StikJITView: View {
 
                 if let statusMessage {
                     Text(statusMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let txmPresent {
+                    Label(txmPresent ? "TXM detected" : "TXM not detected", systemImage: txmPresent ? "checkmark.circle" : "exclamationmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
