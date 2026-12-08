@@ -7,6 +7,7 @@ on:
     branches:
       - feature/builtin-vpn-emproxy
       - feature/stikjit-helper
+      - feature/stikjit-helper-quickbuild
   workflow_dispatch:
     inputs:
       failsafe_mode:
@@ -80,7 +81,6 @@ jobs:
           gem install xcodeproj --no-document
           ruby scripts/ci/integrate_stikjit_project.rb
           plutil -lint AltStore.xcodeproj/project.pbxproj
-          xcodebuild -list -project AltStore.xcodeproj
 
       - name: Render canonical LocalStore app icon
         run: |
