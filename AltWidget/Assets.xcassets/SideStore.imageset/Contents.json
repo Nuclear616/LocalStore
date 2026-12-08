@@ -1,23 +1,16 @@
 {
-  "images" : [
+  "images": [
     {
-      "filename" : "1024.png",
-      "idiom" : "universal",
-      "scale" : "1x"
-    },
-    {
-      "filename" : "1024.png",
-      "idiom" : "universal",
-      "scale" : "2x"
-    },
-    {
-      "filename" : "1024.png",
-      "idiom" : "universal",
-      "scale" : "3x"
+      "filename": "LocalStoreIcon.svg",
+      "idiom": "universal",
+      "scale": "1x"
     }
   ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preservesVectorRepresentation": true
   }
 }

@@ -111,15 +111,20 @@ jobs:
       - name: Verify IPA and StikJIT helper
         run: |
           set -euo pipefail
-          test -s SideStore.ipa
-          unzip -t SideStore.ipa
+          test -s LocalStore.ipa
+          unzip -t LocalStore.ipa
           verify_dir="$(mktemp -d)"
           trap 'rm -rf "$verify_dir"' EXIT
-          unzip -q SideStore.ipa -d "$verify_dir"
-          app="$verify_dir/Payload/SideStore.app"
+          unzip -q LocalStore.ipa -d "$verify_dir"
+          app="$verify_dir/Payload/LocalStore.app"
           helper="$app/PlugIns/StikJITHelper.appex"
+          test -x "$app/LocalStore"
           test -x "$helper/StikJITHelper"
           test -f "$helper/Frameworks/StikJIT.framework/StikJIT"
+          app_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          helper_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
+          test "$app_bundle_id" = "com.nuclearcorez.localstore"
+          test "$helper_bundle_id" = "com.nuclearcorez.localstore.StikJITHelper"
           plutil -lint "$helper/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$helper/Info.plist" | grep -qx 'com.apple.ar.viewer'
           echo "Verified StikJIT helper extension and embedded framework in IPA."
@@ -128,7 +133,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LocalStore-${{ github.run_number }}-${{ github.sha }}
-          path: SideStore.ipa
+          path: LocalStore.ipa
           if-no-files-found: error
           retention-days: 14
 
@@ -176,6 +181,6 @@ jobs:
           name: LocalStore-build-diagnostics-${{ github.run_number }}
           path: |
             build/logs/
-            SideStore.dSYMs.zip
+            LocalStore.dSYMs.zip
           if-no-files-found: ignore
           retention-days: 7
