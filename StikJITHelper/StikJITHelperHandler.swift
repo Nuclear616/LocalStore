@@ -4,6 +4,7 @@ import StikJIT
 /// Runs StikJIT outside the LocalStore host process so the debugger never
 /// attempts to attach to itself. All blocking framework work is serialized.
 @objc(StikJITHelperHandler)
+@objc(StikJITHelperHandler)
 final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
     private static let workQueue = DispatchQueue(label: "com.nuclearcorez.LocalStore.StikJITHelper")
 
