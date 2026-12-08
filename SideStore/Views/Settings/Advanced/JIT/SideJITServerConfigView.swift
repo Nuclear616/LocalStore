@@ -114,7 +114,7 @@ struct SideJITServerConfigView: View {
         )
         .onAppear {
             do {
-                if try StikJITPairingStore.importSideStorePairingFileIfAvailable() {
+                if try StikJITPairingStore.importLocalStorePairingFileIfAvailable() {
                     hasStikJITPairingFile = true
                 }
             } catch {
