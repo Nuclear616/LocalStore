@@ -253,7 +253,7 @@ fakesign-apps:
 	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
 	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
 	ldid -SAltWidget/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
-	ldid -SAltStore/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/SideStore
+	ldid -SAltStore/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/LocalStore
 
 fakesign-sidebackup:	
 	@echo ''
