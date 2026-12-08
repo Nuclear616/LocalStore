@@ -1,4 +1,4 @@
-#sidestore dependencies
+# LocalStore dependencies
 
 [submodule "Dependencies/minimuxer"]
     path = Dependencies/minimuxer
