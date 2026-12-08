@@ -201,7 +201,7 @@ struct StikJITView: View {
         do {
             let copied = try StikJITPairingStore.importLocalStorePairingFileIfAvailable()
             statusMessage = copied ? "Imported LocalStore's RemotePairing file." :
-                (StikJITPairingStore.hasPairingFile ? "Using the saved StikJIT pairing file." : "SideStore has no RemotePairing file yet.")
+                (StikJITPairingStore.hasPairingFile ? "Using the saved StikJIT pairing file." : "LocalStore has no RemotePairing file yet.")
         } catch {
             pairingFileError = error.localizedDescription
         }
