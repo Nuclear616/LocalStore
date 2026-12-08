@@ -61,9 +61,6 @@ struct ConnectionConfigView: View {
     @State private var draftOverrideTunnelPeerIp: String = ConnectionConfig.shared.overrideTunnelPeerIp
     @State private var draftRemoteServerIp: String = ConnectionConfig.shared.remoteServerIp
     @State private var draftRemotePairingPortOverride: String = ""
-    @State private var draftWireGuardServerHost: String = ConnectionConfig.shared.wireguardServerHost
-    @State private var draftWireGuardServerPort: String = String(ConnectionConfig.shared.wireguardServerPort)
-    @State private var draftEnableEMProxy: Bool = UserDefaults.standard.enableEMPforWireguard
     @State private var alwaysShowWireGuardConfig: Bool = UserDefaults.standard.alwaysShowWireGuardConfig
     @State private var acceptIPv6ConnectionConfig: Bool = UserDefaults.standard.acceptIPv6ConnectionConfig
     @State private var showConfirmDialog = false
@@ -158,24 +155,6 @@ struct ConnectionConfigView: View {
                     }
                 }
 
-                Section {
-                    Toggle("Enable EMProxy", isOn: $draftEnableEMProxy)
-                    networkConfigRow(
-                        label: "Bind Host / IP",
-                        text: Binding<String?>(get: { draftWireGuardServerHost }, set: { draftWireGuardServerHost = $0 ?? "" }),
-                        editable: true
-                    )
-                    networkConfigRow(
-                        label: "Bind Port",
-                        text: Binding<String?>(get: { draftWireGuardServerPort }, set: { draftWireGuardServerPort = $0 ?? "" }),
-                        editable: true,
-                        isPort: true
-                    )
-                } header: {
-                    Text("EMProxy")
-                } footer: {
-                    Text("EMProxy provides the local UDP proxy used by the connection backend. When enabled, LocalStore starts it with the device connection. This setting does not itself create the iOS VPN tunnel.")
-                }
             }
             .navigationTitle("Connection Config")
             .toolbar {
@@ -192,9 +171,6 @@ struct ConnectionConfigView: View {
                 draftRemoteServerIp = config.remoteServerIp
                 let portOverride = UserDefaults.standard.remotePairingPortOverride
                 draftRemotePairingPortOverride = (portOverride > 0 && portOverride <= 65535) ? String(portOverride) : ""
-                draftWireGuardServerHost = config.wireguardServerHost
-                draftWireGuardServerPort = String(config.wireguardServerPort)
-                draftEnableEMProxy = UserDefaults.standard.enableEMPforWireguard
                 alwaysShowWireGuardConfig = UserDefaults.standard.alwaysShowWireGuardConfig
                 acceptIPv6ConnectionConfig = UserDefaults.standard.acceptIPv6ConnectionConfig
             }
@@ -301,23 +277,6 @@ struct ConnectionConfigView: View {
                 }
             }
         }
-        if draftEnableEMProxy || UserDefaults.standard.alwaysShowWireGuardConfig {
-            let host = draftWireGuardServerHost.trimmingCharacters(in: .whitespaces)
-            guard !host.isEmpty else {
-                return "Bind Host / IP cannot be empty."
-            }
-            if isIPv6Address(host) {
-                guard acceptIPv6 else {
-                    return "IPv6 addresses are not supported for Bind Host / IP unless 'Accept IPv6 Config' is enabled in Developer Options."
-                }
-                guard isValidIPv6Address(host) else {
-                    return "Invalid IPv6 address for Bind Host / IP."
-                }
-            }
-            guard let port = UInt16(draftWireGuardServerPort), port > 0 else {
-                return "Bind Port must be a valid number between 1 and 65535."
-            }
-        }
         return nil
     }
 
@@ -330,12 +289,6 @@ struct ConnectionConfigView: View {
         config.useLocalVPN = draftUseLocalVPN
         config.overrideTunnelPeerIp = draftOverrideTunnelPeerIp
         config.remoteServerIp = draftRemoteServerIp
-        config.wireguardServerHost = draftWireGuardServerHost.trimmingCharacters(in: .whitespaces)
-        if let port = UInt16(draftWireGuardServerPort), port > 0 {
-            config.wireguardServerPort = port
-        }
-        let wasEMProxyEnabled = UserDefaults.standard.enableEMPforWireguard
-        UserDefaults.standard.enableEMPforWireguard = draftEnableEMProxy
         if minimuxer.gateway.pairingFileType == .rppairing {
             let portStr = draftRemotePairingPortOverride.trimmingCharacters(in: .whitespacesAndNewlines)
             if let port = Int(portStr), port > 0 && port <= 65535 {
@@ -347,21 +300,6 @@ struct ConnectionConfigView: View {
             try? await fetchUDID(forceLive: true)
         }
         await bindConnectionConfig()
-        if draftEnableEMProxy != wasEMProxyEnabled {
-            do {
-                if draftEnableEMProxy {
-                    try await startEMProxy()
-                } else {
-                    try await stopEMProxy()
-                }
-            } catch {
-                UserDefaults.standard.enableEMPforWireguard = wasEMProxyEnabled
-                draftEnableEMProxy = wasEMProxyEnabled
-                validationError = "Could not update EMProxy: \\(error.localizedDescription)"
-                showValidationErrorAlert = true
-                return
-            }
-        }
         showConfirmDialog = true
     }
     
