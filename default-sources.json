@@ -2,8 +2,8 @@
   "version": 1,
   "default": [
     {
-      "identifier": "raw.githubusercontent.com/nuclearcorez/localstore/feature/localstore-sources-pairing/localstore-source.json",
-      "sourceURL": "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/localstore-source.json"
+      "identifier": "raw.githubusercontent.com/nuclear616/localstore/feature/localstore-sources-pairing/localstore-source.json",
+      "sourceURL": "https://raw.githubusercontent.com/Nuclear616/LocalStore/feature/localstore-sources-pairing/localstore-source.json"
     }
   ],
   "blocked": []
