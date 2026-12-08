@@ -89,6 +89,10 @@ public actor AnisetteServersManager {
             }
         }
 
+        if let preferredIndex = items.firstIndex(where: { $0.address == AppConstants.Anisette.Servers.defaultServerURL }) {
+            items[preferredIndex].name = "Community Anisette Server"
+        }
+
         inMemoryServersCache = items
         return items
     }
