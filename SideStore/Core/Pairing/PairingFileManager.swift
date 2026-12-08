@@ -114,6 +114,7 @@ final class PairingFileManager: NSObject {
         if let remoteRP {
             let remoteContent = remoteRP.rawContent
             try? remoteContent.write(to: remoteURL, atomically: true, encoding: .utf8)
+            try? StikJITPairingStore.importSideStorePairingFileIfAvailable()
             debugLog("[PairingFileManager] Migrated remote pairing file to '\(remoteURL.path)'.")
         }
         if let lockdown {
@@ -152,6 +153,11 @@ final class PairingFileManager: NSObject {
             try? fm.removeItem(at: destinationURL)
         }
         try contents.write(to: destinationURL, atomically: true, encoding: .utf8)
+        if parsed.mode == .rppairing {
+            // Keep StikJIT's private copy synchronized whenever SideStore imports
+            // or refreshes the RemotePairing record.
+            try? StikJITPairingStore.importSideStorePairingFileIfAvailable()
+        }
         debugLog("[PairingFile] Saved \(parsed.mode.rawValue) pairing file to: \(destinationURL.path)")
         UserDefaults.standard.isPairingReset = false
         return parsed
