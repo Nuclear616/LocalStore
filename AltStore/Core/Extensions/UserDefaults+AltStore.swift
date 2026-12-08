@@ -118,10 +118,6 @@ public extension UserDefaults
         get { self.string(forKey: "backgroundServiceMode") }
         set { self.set(newValue, forKey: "backgroundServiceMode") }
     }
-    @objc var enableEMPforWireguard: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
     @objc var minimuxerGatewayBackend: String {
         get { self.string(forKey: #function) ?? GatewayBackend.idevice.rawValue }
         set { self.set(newValue, forKey: #function) }
