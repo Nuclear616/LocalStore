@@ -2,7 +2,7 @@
   "version": 1,
   "default": [
     {
-      "identifier": "raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/localstore-source.json",
+      "identifier": "raw.githubusercontent.com/nuclearcorez/localstore/feature/localstore-sources-pairing/localstore-source.json",
       "sourceURL": "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/localstore-source.json"
     }
   ],
