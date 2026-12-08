@@ -139,8 +139,53 @@ def clean_spm_cache():
 # BUILD
 # ----------------------------------------------------------
 
+def resolve_package_dependencies(max_attempts=3):
+    """Resolve SPM packages separately so Xcode's underlying diagnostic is preserved."""
+    command = [
+        "xcodebuild",
+        "-resolvePackageDependencies",
+        "-project", "AltStore.xcodeproj",
+        "-scheme", "SideStore",
+        "-verbose",
+    ]
+
+    for attempt in range(1, max_attempts + 1):
+        print(
+            f"Resolving Swift packages (attempt {attempt}/{max_attempts})...",
+            flush=True,
+            file=sys.stderr,
+        )
+        with open(ROOT / "build/logs/package-resolution.log", "a", encoding="utf-8") as log:
+            result = subprocess.run(
+                command,
+                cwd=ROOT,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        if result.returncode == 0:
+            print("Swift package resolution succeeded.", flush=True, file=sys.stderr)
+            return
+
+        print(
+            f"Swift package resolution failed with exit code {result.returncode}.",
+            flush=True,
+            file=sys.stderr,
+        )
+        if attempt < max_attempts:
+            time.sleep(8 * attempt)
+
+    # Print the complete resolver log into the Actions log for diagnosis.
+    try:
+        print((ROOT / "build/logs/package-resolution.log").read_text(encoding="utf-8"), file=sys.stderr)
+    except Exception:
+        pass
+    raise SystemExit("Swift package resolution failed after retries; see package-resolution.log")
+
+
 def build():
     run("mkdir -p build/logs")
+    resolve_package_dependencies()
     run(
         "set -o pipefail && "
         "NSUnbufferedIO=YES make build "
