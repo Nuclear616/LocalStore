@@ -184,7 +184,7 @@
 					tvos,
 				);
 			};
-			target = BFD247692284B9A500981D42 /* SideStore */;
+			target = BFD247692284B9A500981D42 /* LocalStore */;
 		};
 		A8EEC8CD2F4B146B00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -204,7 +204,7 @@
 				Tests/UnitTests/datastructures/TreeMapTests.swift,
 				"Utils/misc/xcmapping-diff-reporter/xcmapping-diff.py",
 			);
-			target = BFD247692284B9A500981D42 /* SideStore */;
+			target = BFD247692284B9A500981D42 /* LocalStore */;
 		};
 		A8EECF4A2F4B195000F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -345,9 +345,9 @@
 			productReference = BF989167250AABF3002ACF50 /* AltWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
-		BFD247692284B9A500981D42 /* SideStore */ = {
+		BFD247692284B9A500981D42 /* LocalStore */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BFD2477E2284B9A700981D42 /* Build configuration list for PBXNativeTarget "SideStore" */;
+			buildConfigurationList = BFD2477E2284B9A700981D42 /* Build configuration list for PBXNativeTarget "LocalStore" */;
 			buildPhases = (
 				BFD247662284B9A500981D42 /* Sources */,
 				BFD247672284B9A500981D42 /* Frameworks */,
@@ -367,7 +367,7 @@
 				A8EEC8412F4B146A00F2436D /* AltStore */,
 				A8EECF2A2F4B195000F2436D /* SideStore */,
 			);
-			name = SideStore;
+			name = LocalStore;
 			packageProductDependencies = (
 				A8C37028302DA7F30010213A /* MarkdownKit */,
 				A8C3702B302DA80D0010213A /* KeychainAccess */,
@@ -390,7 +390,7 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1620;
 				LastUpgradeCheck = 2660;
-				ORGANIZATIONNAME = SideStore;
+				ORGANIZATIONNAME = NuclearCorez;
 				TargetAttributes = {
 					BF58047A246A28F7008AE704 = {
 						CreatedOnToolsVersion = 11.4.1;
@@ -436,7 +436,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				BFD247692284B9A500981D42 /* SideStore */,
+				BFD247692284B9A500981D42 /* LocalStore */,
 				BF58047A246A28F7008AE704 /* SideBackup */,
 				BF989166250AABF3002ACF50 /* AltWidgetExtension */,
 			);
@@ -938,7 +938,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		BFD2477E2284B9A700981D42 /* Build configuration list for PBXNativeTarget "SideStore" */ = {
+		BFD2477E2284B9A700981D42 /* Build configuration list for PBXNativeTarget "LocalStore" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				BFD2477F2284B9A700981D42 /* Debug */,
