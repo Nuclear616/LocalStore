@@ -80,7 +80,7 @@ struct StikJITView: View {
             } header: {
                 Text("Device Setup")
             } footer: {
-                Text("StikJIT needs a reachable RemotePairing tunnel to the device. LocalDevVPN is one way to provide it; another compatible tunnel may also work. Apple ID sign-in and app signing use direct HTTPS and do not require this tunnel.")
+                Text("Requirements: iOS 17.4 or later, Developer Mode, a valid RemotePairing file, a reachable LocalDevVPN tunnel (or compatible tunnel), and a target app signed with get-task-allow. Apple ID sign-in and app signing use direct HTTPS and do not require this tunnel.")
             }
 
             Section {
