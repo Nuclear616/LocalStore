@@ -12,6 +12,9 @@ on:
       - '.github/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
@@ -20,7 +23,7 @@ jobs:
   build:
     runs-on: xcode-27
     env:
-      DEPLOY_KEY: ${{ secrets.CROSS_REPO_PUSH_KEY }}
+      DEPLOY_KEY: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_NAME: Alpha
       CHANNEL: alpha
@@ -183,7 +186,7 @@ jobs:
         with:
           repository: "Nuclear616/LocalStore"
           ref: "feature/localstore-sources-pairing"
-          token: ${{ secrets.CROSS_REPO_PUSH_KEY }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           path: "LocalStoreSource"
 
       - name: Generate Metadata
