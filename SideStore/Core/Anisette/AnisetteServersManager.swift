@@ -89,6 +89,10 @@ public actor AnisetteServersManager {
             }
         }
 
+        if let preferredIndex = items.firstIndex(where: { $0.address == AppConstants.Anisette.Servers.defaultServerURL }) {
+            items[preferredIndex].name = "Community Anisette Server"
+        }
+
         inMemoryServersCache = items
         return items
     }
@@ -118,25 +122,25 @@ public actor AnisetteServersManager {
         return servers.filter { !$0.isHidden }.map(\.address)
     }
 
-    /// Selects the community-maintained SideStore (New) server and persists it
+    /// Selects the preferred community Anisette server and persists it
     /// in both server-list backups so it is available after relaunch.
     public func selectRecoveryServer() {
         let recoveryURL = AppConstants.Anisette.Servers.defaultServerURL
         var servers = loadLocalServers()
 
         if let index = servers.firstIndex(where: { $0.address == recoveryURL }) {
-            servers[index].name = "SideStore (New)"
+            servers[index].name = "Community Anisette Server"
             servers[index].isHidden = false
         } else {
             servers.insert(
-                AnisetteServerItem(name: "SideStore (New)", address: recoveryURL, isHidden: false),
+                AnisetteServerItem(name: "Community Anisette Server", address: recoveryURL, isHidden: false),
                 at: 0
             )
         }
 
         saveLocalServers(servers)
         UserDefaults.standard.menuAnisetteURL = recoveryURL
-        debugLog("[AnisetteServersManager] Selected and persisted SideStore (New) as the active Anisette server.")
+        debugLog("[AnisetteServersManager] Selected and persisted the community Anisette server.")
     }
 
     // MARK: - Offline File Mode State Keys
@@ -372,7 +376,7 @@ public actor AnisetteServersManager {
         var remoteServers = try await fetchRemoteServers(serverSource: sourceURL)
         let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
         if !remoteServers.contains(where: { $0.address == preferredURL }) {
-            remoteServers.insert(Server(name: "SideStore (New)", address: preferredURL), at: 0)
+            remoteServers.insert(Server(name: "Community Anisette Server", address: preferredURL), at: 0)
         } else if let preferredIndex = remoteServers.firstIndex(where: { $0.address == preferredURL }) {
             let preferred = remoteServers.remove(at: preferredIndex)
             remoteServers.insert(preferred, at: 0)
@@ -395,6 +399,10 @@ public actor AnisetteServersManager {
         // 2. Append newly added remote servers
         for newRemote in remainingRemote {
             mergedItems.append(AnisetteServerItem(name: newRemote.name, address: newRemote.address, isHidden: false))
+        }
+
+        if let preferredIndex = mergedItems.firstIndex(where: { $0.address == preferredURL }) {
+            mergedItems[preferredIndex].name = "Community Anisette Server"
         }
 
         saveLocalServers(mergedItems)

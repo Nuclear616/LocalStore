@@ -10,11 +10,20 @@ import SwiftUI
 import Minimuxer
 
 private extension Color {
-    static let settingsRowBackground = Color.white.opacity(0.15)
-    static let settingsDivider = Color.white.opacity(0.15)
+    static var settingsRowBackground: Color {
+        ThemeManager.shared.isLiquidGlassEnabled
+            ? Color.white.opacity(0.15)
+            : Color(red: 0.075, green: 0.075, blue: 0.085)
+    }
+    static var settingsDivider: Color {
+        ThemeManager.shared.isLiquidGlassEnabled
+            ? Color.white.opacity(0.15)
+            : Color.white.opacity(0.08)
+    }
 }
 
 struct UserCustomizationsView: View {
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var selectedBackend: GatewayBackend = selectedGatewayBackendCache
     @State private var isBackgroundServiceEnabled: Bool = UserDefaults.standard.isBackgroundServiceEnabled
     @State private var selectedBackgroundServiceMode: BackgroundServiceMode = UserDefaults.standard.backgroundServiceMode
@@ -37,9 +46,6 @@ struct UserCustomizationsView: View {
     @State private var pendingPreferIPAOngoing: Bool = false
     @State private var showPreferIPAToggleAlert: Bool = false
     @State private var isExportResignedAppEnabled: Bool = UserDefaults.standard.isExportResignedAppEnabled
-    @State private var enableEMPforWireguard: Bool = UserDefaults.standard.enableEMPforWireguard
-    @State private var pendingEMPOption: Bool = false
-    @State private var showEMPRestartConfirmation: Bool = false
     @State private var pendingBackendOption: GatewayBackend? = nil
     @State private var showBackendRestartConfirmation: Bool = false
     @State private var skipNonCopyableFiles: Bool = UserDefaults.standard.skipNonCopyableBackupFiles
@@ -109,14 +115,14 @@ struct UserCustomizationsView: View {
                     .cornerRadius(14)
 
                     Toggle(isOn: Binding(
-                        get: { ThemeManager.shared.isLiquidGlassEnabled },
-                        set: { ThemeManager.shared.isLiquidGlassEnabled = $0 }
+                        get: { themeManager.isLiquidGlassEnabled },
+                        set: { themeManager.isLiquidGlassEnabled = $0 }
                     )) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Liquid Glass")
                                 .font(.system(size: 17, weight: .bold))
                                 .foregroundColor(.white)
-                            Text("Use translucent, blurred glass-style settings cards")
+                            Text("On uses Liquid Glass; off restores opaque iOS 18-style bars and cards")
                                 .font(.system(size: 12, weight: .regular))
                                 .foregroundColor(Color.white.opacity(0.6))
                         }
@@ -305,9 +311,9 @@ struct UserCustomizationsView: View {
                     .cornerRadius(14)
                 }
 
-                // Section 3: EMPROXY & WIREGUARD
+                // Section 3: WIREGUARD
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("EMPROXY & WIREGUARD")
+                    Text("WIREGUARD")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Color.white.opacity(0.6))
                         .padding(.horizontal, 16)
@@ -338,19 +344,6 @@ struct UserCustomizationsView: View {
                         .padding(.vertical, 10)
                         .frame(minHeight: 50)
                         
-                        divider
-                        
-                        toggleRow(
-                            title: "EMProxy (WireGuard) Server",
-                            subtitle: "Restart required to apply changes",
-                            isOn: Binding(
-                                get: { enableEMPforWireguard },
-                                set: { newValue in
-                                    pendingEMPOption = newValue
-                                    showEMPRestartConfirmation = true
-                                }
-                            )
-                        )
                     }
                     .background(Color.settingsRowBackground)
                     .cornerRadius(14)
@@ -476,16 +469,6 @@ struct UserCustomizationsView: View {
             }
         } message: {
             Text("Changing Anisette config will invalidate your current provisioned Anisette data and you will be signed out.\n\nThis action will require a restart, do you want to proceed?")
-        }
-        .alert("Restart Required", isPresented: $showEMPRestartConfirmation) {
-            SwiftUI.Button("Restart Now", role: .destructive) {
-                enableEMPforWireguard = pendingEMPOption
-                UserDefaults.standard.enableEMPforWireguard = pendingEMPOption
-                exit(0)
-            }
-            SwiftUI.Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Changing the EMProxy setting requires restarting LocalStore. If canceled, changes will not be saved.")
         }
         .alert("Restart Required", isPresented: $showBackendRestartConfirmation) {
             SwiftUI.Button("Restart Now", role: .destructive) {

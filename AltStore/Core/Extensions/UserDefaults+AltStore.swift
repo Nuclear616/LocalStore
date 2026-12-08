@@ -118,10 +118,6 @@ public extension UserDefaults
         get { self.string(forKey: "backgroundServiceMode") }
         set { self.set(newValue, forKey: "backgroundServiceMode") }
     }
-    @objc var enableEMPforWireguard: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
     @objc var minimuxerGatewayBackend: String {
         get { self.string(forKey: #function) ?? GatewayBackend.idevice.rawValue }
         set { self.set(newValue, forKey: #function) }
@@ -556,7 +552,6 @@ public extension UserDefaults
             #keyPath(UserDefaults.useLocalVPN): true,
             #keyPath(UserDefaults.acceptIPv6ConnectionConfig): false,
             #keyPath(UserDefaults.isAutoRetryRemotePairingPortEnabled): true,
-            #keyPath(UserDefaults.enableEMPforWireguard): false,
             #keyPath(UserDefaults.skipNonCopyableBackupFiles): true,
             
             #keyPath(UserDefaults.responseCachingDisabled): false,

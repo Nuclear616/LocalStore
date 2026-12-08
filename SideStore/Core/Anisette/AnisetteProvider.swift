@@ -14,7 +14,7 @@ enum AnisetteProvider {
 
     /// Applies the community-reported recovery sequence once after upgrading:
     /// remote Anisette, persisted interactive/raw overrides, fresh ADI state,
-    /// and the SideStore (New) server.
+    /// and the Community Anisette Server server.
     private static func applyAutomaticRecoveryIfNeeded() async {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: automaticRecoveryKey) else { return }
@@ -35,7 +35,7 @@ enum AnisetteProvider {
         await AnisetteServersManager.shared.selectRecoveryServer()
         await fetchAndPersistRemoteOverrides()
 
-        debugLog("[AnisetteProvider] Applied one-time LocalStore Anisette recovery: on-device mode disabled, remote server overrides fetched and persisted for both configuration views, stale ADI provisioning cleared, and SideStore (New) selected.")
+        debugLog("[AnisetteProvider] Applied one-time LocalStore Anisette recovery: on-device mode disabled, remote server overrides fetched and persisted for both configuration views, stale ADI provisioning cleared, and Community Anisette Server selected.")
     }
 
     /// Mirrors the UI's "Fetch" + "Save as Overrides" actions automatically.
@@ -57,7 +57,7 @@ enum AnisetteProvider {
                 throw NSError(
                     domain: "LocalStore.AnisetteRecovery",
                     code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "SideStore (New) returned an invalid client configuration response."]
+                    userInfo: [NSLocalizedDescriptionKey: "Community Anisette Server returned an invalid client configuration response."]
                 )
             }
 
@@ -85,9 +85,9 @@ enum AnisetteProvider {
             if let v = value(["custom_xcode_version", "customXcodeVersion", "X-Xcode-Version", "xcodeVersion"]) { config.customXcodeVersion = v }
 
             await manager.saveConfig(config)
-            debugLog("[AnisetteProvider] Fetched SideStore (New) client configuration and saved its overrides to both persistent configuration stores.")
+            debugLog("[AnisetteProvider] Fetched Community Anisette Server client configuration and saved its overrides to both persistent configuration stores.")
         } catch {
-            debugLog("[AnisetteProvider] Could not fetch SideStore (New) client overrides during automatic recovery; keeping the existing saved configuration. \(error.localizedDescription)")
+            debugLog("[AnisetteProvider] Could not fetch Community Anisette Server client overrides during automatic recovery; keeping the existing saved configuration. \(error.localizedDescription)")
         }
     }
 
@@ -120,7 +120,7 @@ enum AnisetteProvider {
         // LocalStore uses the remote Anisette provider. On-device Anisette is
         // disabled during automatic recovery and intentionally not linked here.
         UserDefaults.standard.useOnDeviceAnisette = false
-        debugLog("[AnisetteProvider] Fetching anisette via the selected remote SideStore (New) server...")
+        debugLog("[AnisetteProvider] Fetching anisette via the selected remote Community Anisette Server server...")
         return try await fetchRemote(handler: handler, forcePreferredServer: true)
     }
 
@@ -131,7 +131,7 @@ enum AnisetteProvider {
         serverUrlStrings.insert(preferredServer, at: 0)
         if forcePreferredServer {
             UserDefaults.standard.menuAnisetteURL = preferredServer
-            debugLog("[AnisetteProvider] Forcing the configured SideStore (New) server after on-device PTM/TK authorization failed.")
+            debugLog("[AnisetteProvider] Forcing the configured Community Anisette Server server after on-device PTM/TK authorization failed.")
         }
 
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
