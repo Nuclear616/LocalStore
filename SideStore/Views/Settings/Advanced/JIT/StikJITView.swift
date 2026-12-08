@@ -73,7 +73,19 @@ struct StikJITView: View {
                 if isLoading {
                     HStack { Spacer(); ProgressView("Loading installed apps…"); Spacer() }
                 } else if apps.isEmpty {
-                    ContentUnavailableView("No LocalStore Apps", systemImage: "app.dashed", description: Text("Install an app through LocalStore and it will appear here."))
+                    VStack(spacing: 10) {
+                        Image(systemName: "app.dashed")
+                            .font(.system(size: 30))
+                            .foregroundStyle(.secondary)
+                        Text("No LocalStore Apps")
+                            .font(.headline)
+                        Text("Install an app through LocalStore and it will appear here.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
                 } else {
                     ForEach(apps) { app in
                         HStack(spacing: 12) {
