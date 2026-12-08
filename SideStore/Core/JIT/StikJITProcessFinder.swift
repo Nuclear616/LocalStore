@@ -13,15 +13,22 @@ enum StikJITProcessFinder {
     static func processID(forBundleIdentifier bundleIdentifier: String) -> ProcPID? {
         var pids = [ProcPID](repeating: 0, count: 4096)
         let byteCount = Int32(pids.count * MemoryLayout<ProcPID>.stride)
-        let count = localstore_proc_listallpids(&pids, byteCount)
+        let count = pids.withUnsafeMutableBufferPointer { buffer in
+            localstore_proc_listallpids(buffer.baseAddress, byteCount)
+        }
         guard count > 0 else { return nil }
 
         for pid in pids.prefix(Int(min(count, ProcPID(pids.count)))) where pid > 0 {
             var path = [CChar](repeating: 0, count: 4096)
-            let length = localstore_proc_pidpath(pid, &path, UInt32(path.count))
+            let length = path.withUnsafeMutableBufferPointer { buffer in
+                localstore_proc_pidpath(pid, buffer.baseAddress, UInt32(buffer.count))
+            }
             guard length > 0 else { continue }
 
-            let executableURL = URL(fileURLWithPath: String(cString: path))
+            let executablePath = path.withUnsafeBufferPointer { buffer in
+                String(cString: buffer.baseAddress!)
+            }
+            let executableURL = URL(fileURLWithPath: executablePath)
             let appURL = executableURL.deletingLastPathComponent()
             guard appURL.pathExtension == "app",
                   Bundle(url: appURL)?.bundleIdentifier == bundleIdentifier else { continue }
