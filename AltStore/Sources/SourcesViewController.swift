@@ -107,6 +107,7 @@ final class SourcesViewController: UICollectionViewController
         NotificationCenter.default.addObserver(self, selector: #selector(SourcesViewController.showInstallingAppToastView(_:)), name: AppManager.willInstallAppFromNewSourceNotification, object: nil)
         
         self.update()
+        self.removeLegacySideStoreCommunitySourceIfNeeded()
     }
     
     override func viewDidAppear(_ animated: Bool)
@@ -137,6 +138,32 @@ final class SourcesViewController: UICollectionViewController
 
 private extension SourcesViewController
 {
+    /// Removes only the old auto-added SideStore community feed once.
+    /// Other SideStore-compatible repositories remain user-addable and are
+    /// never filtered by name or branding.
+    func removeLegacySideStoreCommunitySourceIfNeeded()
+    {
+        let migrationKey = "LocalStoreRemovedLegacySideStoreCommunitySource"
+        guard !UserDefaults.standard.bool(forKey: migrationKey),
+              let oldURL = URL(string: "https://sidestore.io/apps-v2.json/"),
+              let oldIdentifier = try? Source.sourceID(from: oldURL) else { return }
+
+        let context = DatabaseManager.shared.persistentContainer.newBackgroundContext()
+        context.perform {
+            do {
+                let predicate = NSPredicate(format: "%K == %@", #keyPath(Source.identifier), oldIdentifier)
+                if let legacySource = Source.first(satisfying: predicate, in: context) {
+                    context.delete(legacySource)
+                    try context.save()
+                    NotificationCenter.default.post(name: AppManager.didRemoveSourceNotification, object: legacySource)
+                }
+                UserDefaults.standard.set(true, forKey: migrationKey)
+            } catch {
+                debugLog("[SourcesViewController] Could not remove the legacy default source: \(error)")
+            }
+        }
+    }
+
     func makeLayout() -> UICollectionViewCompositionalLayout
     {
         var configuration = UICollectionLayoutListConfiguration(appearance: .grouped)
