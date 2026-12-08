@@ -36,7 +36,7 @@ public final class ThemeManager: ObservableObject {
     private static let userDefaultsKey = "userCustomThemeHex"
     private static let liquidGlassUserDefaultsKey = "localStoreLiquidGlassEnabled"
 
-    @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: liquidGlassUserDefaultsKey) as? Bool ?? true {
+    @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(isLiquidGlassEnabled, forKey: Self.liquidGlassUserDefaultsKey)
             NotificationCenter.default.post(name: Self.themeDidChangeNotification, object: nil)
