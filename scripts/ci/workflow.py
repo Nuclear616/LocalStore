@@ -145,7 +145,7 @@ def resolve_package_dependencies(max_attempts=3):
         "xcodebuild",
         "-resolvePackageDependencies",
         "-project", "AltStore.xcodeproj",
-        "-scheme", "SideStore",
+        "-scheme", "LocalStore",
         "-verbose",
     ]
 
@@ -194,18 +194,18 @@ def build():
         "NSUnbufferedIO=YES make build "
         "2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions"
     )
-    # The Makefile archives to SideStore.xcarchive; stop here with a useful
+    # The Makefile archives to LocalStore.xcarchive; stop here with a useful
     # diagnostic if Xcode produced a differently named or incomplete archive.
     run(
-        "test -d SideStore.xcarchive/Products/Applications/SideStore.app "
-        "|| { echo 'Expected app missing from SideStore.xcarchive. Archive contents:'; "
-        "find SideStore* -maxdepth 5 -print 2>/dev/null | head -200; exit 1; }"
+        "test -d LocalStore.xcarchive/Products/Applications/LocalStore.app "
+        "|| { echo 'Expected app missing from LocalStore.xcarchive. Archive contents:'; "
+        "find LocalStore* -maxdepth 5 -print 2>/dev/null | head -200; exit 1; }"
     )
     run("set -o pipefail && make fakesign 2>&1 | tee -a build/logs/build.log")
     run("set -o pipefail && make ipa 2>&1 | tee -a build/logs/build.log")
-    dsym_dir = ROOT / "SideStore.xcarchive/dSYMs"
+    dsym_dir = ROOT / "LocalStore.xcarchive/dSYMs"
     if dsym_dir.is_dir():
-        run("zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
+        run("zip -r -0 ./LocalStore.dSYMs.zip ./LocalStore.xcarchive/dSYMs")
     elif failsafe_enabled():
         print(
             "FAILSAFE: dSYM bundle is missing; skipping this optional debug-symbol item. "
@@ -509,7 +509,7 @@ def upload_release(release_name, release_tag, commit_sha, repo, upstream_tag_rec
 
     run(
         f'gh release upload "{release_tag}" '
-        f'SideStore.ipa SideStore.dSYMs.zip build-logs.zip '
+        f'LocalStore.ipa LocalStore.dSYMs.zip build-logs.zip '
         f'--clobber'
     )
 
