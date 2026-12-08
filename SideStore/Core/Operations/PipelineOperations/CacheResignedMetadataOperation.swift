@@ -109,6 +109,10 @@ final class CacheResignedMetadataOperation: BasePipelineOperation<InstallAppOper
         }
     }
     
+    private static func log(_ message: String) {
+        print(message)
+    }
+
     static func clearCustomizations(for app: InstalledApp) {
         guard UserDefaults.standard.isClearCustomizationsOnUninstallEnabled else { return }
         
@@ -123,7 +127,7 @@ final class CacheResignedMetadataOperation: BasePipelineOperation<InstallAppOper
         
         if FileManager.default.fileExists(atPath: appDirectoryURL.path) {
             try? FileManager.default.removeItem(at: appDirectoryURL)
-            debugLog("[CacheResignedMetadataOperation] Cleared cached app directory: \(appDirectoryURL.path)")
+            Self.log("[CacheResignedMetadataOperation] Cleared cached app directory: \(appDirectoryURL.path)")
         }
     }
 }
