@@ -117,33 +117,11 @@ enum AnisetteProvider {
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
         await applyAutomaticRecoveryIfNeeded()
 
-        if UserDefaults.standard.useOnDeviceAnisette {
-            debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
-            do {
-                return try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
-            } catch {
-                guard isApplePTMTKUnauthorized(error) else {
-                    throw error
-                }
-
-                // A PTM/TK 401 commonly means the cached ADI provisioning blob is no
-                // longer accepted by Apple. Do not send that same rejected blob to the
-                // remote provider: clear it so the remote ADI flow can provision afresh.
-                UserDefaults.standard.useOnDeviceAnisette = false
-                AnisetteConfigManager.shared.anisetteAdiBlob = nil
-                SideSign.AnisetteDataManager.shared.clearCache()
-                debugLog("[AnisetteProvider] On-device Apple PTM/TK returned HTTP 401. Cleared the cached ADI blob and switching to remote Anisette provisioning.")
-                do {
-                    return try await fetchRemote(handler: handler, forcePreferredServer: true)
-                } catch {
-                    debugLog("[AnisetteProvider] Remote Anisette fallback also failed after clearing the rejected ADI blob: \\(error)")
-                    throw error
-                }
-            }
-        } else {
-            debugLog("[AnisetteProvider] Fetching anisette via the selected remote SideStore (New) server...")
-            return try await fetchRemote(handler: handler, forcePreferredServer: true)
-        }
+        // LocalStore uses the remote Anisette provider. On-device Anisette is
+        // disabled during automatic recovery and intentionally not linked here.
+        UserDefaults.standard.useOnDeviceAnisette = false
+        debugLog("[AnisetteProvider] Fetching anisette via the selected remote SideStore (New) server...")
+        return try await fetchRemote(handler: handler, forcePreferredServer: true)
     }
 
     private static func fetchRemote(handler: AnisetteServerHandler? = nil, forcePreferredServer: Bool = false) async throws -> ALTAnisetteData {

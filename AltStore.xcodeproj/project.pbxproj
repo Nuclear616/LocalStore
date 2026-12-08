@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C0A11E770000000000000001 /* AnisetteKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0A11E770000000000000003 /* AnisetteKit */; };
 		A84596F62F7DC4C90000B8CD /* SideStore.conf in Resources */ = {isa = PBXBuildFile; fileRef = A84596F52F7DC4C90000B8CD /* SideStore.conf */; };
 		A87939D3303A89CA004D9227 /* Minimuxer in Frameworks */ = {isa = PBXBuildFile; productRef = A87939D2303A89CA004D9227 /* Minimuxer */; };
 		A8C37029302DA7F30010213A /* MarkdownKit in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = A8C37028302DA7F30010213A /* MarkdownKit */; };
@@ -965,14 +964,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		C0A11E770000000000000002 /* XCRemoteSwiftPackageReference "AnisetteKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mahee96/AnisetteKit.git";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
-		};
 		A8C37027302DA7F30010213A /* XCRemoteSwiftPackageReference "MarkdownKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/bmoliveira/MarkdownKit.git";
@@ -1024,11 +1015,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C0A11E770000000000000003 /* AnisetteKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C0A11E770000000000000002 /* XCRemoteSwiftPackageReference "AnisetteKit" */;
-			productName = AnisetteKit;
-		};
 		A87939D2303A89CA004D9227 /* Minimuxer */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Minimuxer;
