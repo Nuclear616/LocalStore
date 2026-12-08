@@ -6,7 +6,7 @@ require "xcodeproj"
 project_path = "AltStore.xcodeproj"
 project = Xcodeproj::Project.open(project_path)
 host = project.targets.find { |target| target.name == "SideStore" }
-abort "SideStore host target was not found" unless host
+abort "LocalStore host target was not found" unless host
 
 helper = project.targets.find { |target| target.name == "StikJITHelper" }
 unless helper
@@ -71,4 +71,4 @@ helper.build_configurations.each do |configuration|
 end
 
 project.save
-puts "StikJIT helper target integrated and embedded in SideStore."
+puts "StikJIT helper target integrated and embedded in LocalStore."
