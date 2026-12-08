@@ -39,9 +39,7 @@ jobs:
           path: |
             build/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: localstore-xcode-26.3-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved') }}
-          restore-keys: |
-            localstore-xcode-26.3-${{ runner.os }}-
+          key: localstore-xcode-26.3-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift') }}
 
       - name: Install build tools
         run: |
