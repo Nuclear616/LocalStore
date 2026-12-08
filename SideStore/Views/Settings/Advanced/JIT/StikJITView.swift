@@ -8,6 +8,7 @@ private struct StikJITAppItem: Identifiable {
     let bundleIdentifier: String
     let icon: UIImage?
     let script: String
+    var processID: Int32?
 }
 
 struct StikJITView: View {
@@ -21,6 +22,7 @@ struct StikJITView: View {
     @State private var statusMessage: String?
     @State private var forceScript = false
     @State private var txmPresent: Bool?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -106,7 +108,7 @@ struct StikJITView: View {
                                     .font(.caption2.monospaced())
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
-                                Text("\(app.script).js")
+                                Text(app.processID == nil ? "Not running · open app first" : "\(app.script).js · PID \(app.processID!)")
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
@@ -125,7 +127,7 @@ struct StikJITView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(Color(red: 0.95, green: 0.05, blue: 0.16))
-                            .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile)
+                            .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || app.processID == nil)
                         }
                         .padding(.vertical, 3)
                     }
@@ -142,6 +144,9 @@ struct StikJITView: View {
         .task {
             syncPairingFileFileQuietly()
             await loadApps()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { refreshRunningApps() }
         }
         .fileImporter(
             isPresented: $isImportingPairingFile,
@@ -210,7 +215,8 @@ struct StikJITView: View {
                 let name = app.name
                 let bundleID = app.resignedBundleIdentifier
                 let script = Self.scriptName(for: name)
-                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script))
+                let pid = StikJITProcessFinder.processID(forBundleIdentifier: bundleID)
+                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script, processID: pid))
             }
             apps = items
         } catch {
@@ -222,6 +228,14 @@ struct StikJITView: View {
     // custom/legacy script must provide a verified app-specific integration; do
     // not guess script compatibility from an app's display name.
     private static func scriptName(for appName: String) -> String { "universal" }
+
+    private func refreshRunningApps() {
+        apps = apps.map { app in
+            var updated = app
+            updated.processID = StikJITProcessFinder.processID(forBundleIdentifier: app.bundleIdentifier)
+            return updated
+        }
+    }
 
     private func prepareDevice() {
         guard StikJITPairingStore.hasPairingFile else {
@@ -265,7 +279,9 @@ struct StikJITView: View {
         statusMessage = "Launching \(app.name)…"
         Task {
             do {
-                let pid = try await StikJITProcessFinder.launchAndFindProcess(bundleIdentifier: app.bundleIdentifier)
+                guard let pid = app.processID else {
+                    throw NSError(domain: "LocalStore.StikJIT", code: 13, userInfo: [NSLocalizedDescriptionKey: "Open this app first, return to LocalStore, and tap Enable JIT again."])
+                }
                 let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
                 let request = StikJITHelperRequest.enable(
                     targetPID: pid,
