@@ -236,7 +236,7 @@ final class SettingsViewController: UITableViewController
         #if !os(tvOS)
         // --- iOS 26 fix ---
         if #available(iOS 26.0, *) {
-            let appearance = UINavigationBarAppearance()
+            let appearance = ThemeManager.shared.navigationBarAppearance()
             appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
             appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
             navigationController?.navigationBar.standardAppearance = appearance
@@ -330,8 +330,7 @@ final class SettingsViewController: UITableViewController
                 segue.identifier == "certificateManagement" || 
                 segue.identifier == "diagnostics"
             {
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithDefaultBackground()
+                let appearance = ThemeManager.shared.navigationBarAppearance()
                 appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
                 appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
                 controller.navigationItem.largeTitleDisplayMode = .always
@@ -1189,8 +1188,7 @@ extension SettingsViewController
                 let vc = UIHostingController(rootView: healthCheckView)
                 
                 #if !os(tvOS)
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithDefaultBackground()
+                let appearance = ThemeManager.shared.navigationBarAppearance()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
                 #endif
@@ -1255,8 +1253,7 @@ extension SettingsViewController
                 let stikJITView = StikJITView()
                 let vc = UIHostingController(rootView: stikJITView)
                 #if !os(tvOS)
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithDefaultBackground()
+                let appearance = ThemeManager.shared.navigationBarAppearance()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
                 #endif
@@ -1267,8 +1264,7 @@ extension SettingsViewController
                 let pairingView = PairingFileManagementView()
                 let vc = UIHostingController(rootView: pairingView)
                 #if !os(tvOS)
-                let appearance = UINavigationBarAppearance()
-                appearance.configureWithDefaultBackground()
+                let appearance = ThemeManager.shared.navigationBarAppearance()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
                 #endif
@@ -1293,7 +1289,7 @@ extension SettingsViewController
                 let vc = UIHostingController(rootView: connectionConfigView)
 
                 #if !os(tvOS)
-                let appearance = UINavigationBarAppearance()
+                let appearance = ThemeManager.shared.navigationBarAppearance()
                 appearance.configureWithDefaultBackground()   // gives solid background
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
