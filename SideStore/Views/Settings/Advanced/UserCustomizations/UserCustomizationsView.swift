@@ -10,11 +10,20 @@ import SwiftUI
 import Minimuxer
 
 private extension Color {
-    static let settingsRowBackground = Color.white.opacity(0.15)
-    static let settingsDivider = Color.white.opacity(0.15)
+    static var settingsRowBackground: Color {
+        ThemeManager.shared.isLiquidGlassEnabled
+            ? Color.white.opacity(0.15)
+            : Color(red: 0.075, green: 0.075, blue: 0.085)
+    }
+    static var settingsDivider: Color {
+        ThemeManager.shared.isLiquidGlassEnabled
+            ? Color.white.opacity(0.15)
+            : Color.white.opacity(0.08)
+    }
 }
 
 struct UserCustomizationsView: View {
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var selectedBackend: GatewayBackend = selectedGatewayBackendCache
     @State private var isBackgroundServiceEnabled: Bool = UserDefaults.standard.isBackgroundServiceEnabled
     @State private var selectedBackgroundServiceMode: BackgroundServiceMode = UserDefaults.standard.backgroundServiceMode
@@ -106,14 +115,14 @@ struct UserCustomizationsView: View {
                     .cornerRadius(14)
 
                     Toggle(isOn: Binding(
-                        get: { ThemeManager.shared.isLiquidGlassEnabled },
-                        set: { ThemeManager.shared.isLiquidGlassEnabled = $0 }
+                        get: { themeManager.isLiquidGlassEnabled },
+                        set: { themeManager.isLiquidGlassEnabled = $0 }
                     )) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Liquid Glass")
                                 .font(.system(size: 17, weight: .bold))
                                 .foregroundColor(.white)
-                            Text("Use translucent, blurred glass-style settings cards")
+                            Text("On uses Liquid Glass; off restores opaque iOS 18-style bars and cards")
                                 .font(.system(size: 12, weight: .regular))
                                 .foregroundColor(Color.white.opacity(0.6))
                         }
