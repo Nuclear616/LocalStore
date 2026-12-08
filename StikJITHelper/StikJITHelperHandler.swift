@@ -29,7 +29,9 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
                 StikJITHelperResponse.itemKey:
                     (try? JSONEncoder().encode(response)) ?? Data()
             ]
-            context.completeRequest(returningItems: [item], completionHandler: nil)
+            DispatchQueue.main.async {
+                context.completeRequest(returningItems: [item], completionHandler: nil)
+            }
         }
     }
 
