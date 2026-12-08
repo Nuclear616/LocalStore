@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 private struct StikJITAppItem: Identifiable {
@@ -66,7 +67,7 @@ struct StikJITView: View {
             } header: {
                 Text("Device Setup")
             } footer: {
-                Text("StikJIT uses the device's RemotePairing tunnel. LocalDevVPN is required for this JIT connection; Apple ID sign-in and app signing continue to connect directly over HTTPS without it.")
+                Text("StikJIT needs a reachable RemotePairing tunnel to the device. LocalDevVPN is one way to provide it; another compatible tunnel may also work. Apple ID sign-in and app signing use direct HTTPS and do not require this tunnel.")
             }
 
             Section {
@@ -132,7 +133,7 @@ struct StikJITView: View {
             } header: {
                 Text("Installed Apps")
             } footer: {
-                Text("Apps must be running, signed with get-task-allow, and support the selected JIT script. StikJIT reports the actual attach or script error if an app is incompatible.")
+                Text("Apps must be signed with get-task-allow and support the selected JIT script. On iOS 26 and later, apps also need the JIT26 breakpoint protocol; the universal script cannot add that support to an arbitrary app.")
             }
         }
         .listStyle(.insetGrouped)
@@ -217,14 +218,10 @@ struct StikJITView: View {
         }
     }
 
-    private static func scriptName(for appName: String) -> String {
-        switch appName.lowercased() {
-        case "dolphinios", "flycast", "utm", "armsx2 ios":
-            return "legacy"
-        default:
-            return "universal"
-        }
-    }
+    // Use the maintained universal StikJIT script by default. Apps that need a
+    // custom/legacy script must provide a verified app-specific integration; do
+    // not guess script compatibility from an app's display name.
+    private static func scriptName(for appName: String) -> String { "universal" }
 
     private func prepareDevice() {
         guard StikJITPairingStore.hasPairingFile else {
