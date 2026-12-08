@@ -10,6 +10,33 @@ import Foundation
 import SideSign
 
 enum AnisetteProvider {
+    private static let automaticRecoveryKey = "LocalStore.Anisette.automaticRecoveryApplied"
+
+    /// Applies the community-reported recovery sequence once after upgrading:
+    /// remote Anisette, persisted interactive/raw overrides, fresh ADI state,
+    /// and the SideStore (New) server.
+    private static func applyAutomaticRecoveryIfNeeded() async {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: automaticRecoveryKey) else { return }
+
+        // Set the guard before awaiting so concurrent signing requests cannot
+        // run the destructive provisioning reset more than once.
+        defaults.set(true, forKey: automaticRecoveryKey)
+        defaults.useOnDeviceAnisette = false
+
+        let configManager = AnisetteConfigManager.shared
+        let existingConfig = await configManager.loadConfig()
+        // saveConfig writes both the JSON file and the UserDefaults overrides;
+        // both Anisette Client Configuration views read this same persisted model.
+        await configManager.saveConfig(existingConfig)
+
+        configManager.anisetteAdiBlob = nil
+        SideSign.AnisetteDataManager.shared.clearCache()
+        await AnisetteServersManager.shared.selectRecoveryServer()
+
+        debugLog("[AnisetteProvider] Applied one-time LocalStore Anisette recovery: on-device mode disabled, existing overrides persisted, stale ADI provisioning cleared, and SideStore (New) selected.")
+    }
+
     private static func isApplePTMTKUnauthorized(_ error: Error) -> Bool {
         var currentError: NSError? = error as NSError
         var inspected = 0
@@ -34,6 +61,8 @@ enum AnisetteProvider {
     }
 
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
+        await applyAutomaticRecoveryIfNeeded()
+
         if UserDefaults.standard.useOnDeviceAnisette {
             debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
             do {
@@ -58,7 +87,7 @@ enum AnisetteProvider {
                 }
             }
         } else {
-            debugLog("[AnisetteProvider] Fetching anisette via the preferred remote Windows ADI server...")
+            debugLog("[AnisetteProvider] Fetching anisette via the selected remote SideStore (New) server...")
             return try await fetchRemote(handler: handler, forcePreferredServer: true)
         }
     }
@@ -70,7 +99,7 @@ enum AnisetteProvider {
         serverUrlStrings.insert(preferredServer, at: 0)
         if forcePreferredServer {
             UserDefaults.standard.menuAnisetteURL = preferredServer
-            debugLog("[AnisetteProvider] Forcing the configured Windows ADI server after on-device PTM/TK authorization failed.")
+            debugLog("[AnisetteProvider] Forcing the configured SideStore (New) server after on-device PTM/TK authorization failed.")
         }
 
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
