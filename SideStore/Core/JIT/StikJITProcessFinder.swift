@@ -36,46 +36,4 @@ enum StikJITProcessFinder {
         }
         return nil
     }
-
-    static func launch(_ bundleIdentifier: String) -> Bool {
-        guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") else { return false }
-        let factory = unsafeBitCast(workspaceClass, to: LSApplicationWorkspaceFactory.self)
-        let workspace = factory.defaultWorkspace()
-        let api = unsafeBitCast(workspace, to: LSApplicationWorkspaceInstance.self)
-        return api.openApplication(withBundleID: bundleIdentifier)
-    }
-
-    static func launchAndFindProcess(bundleIdentifier: String) async throws -> ProcPID {
-        if let pid = processID(forBundleIdentifier: bundleIdentifier) { return pid }
-        guard launch(bundleIdentifier) else {
-            throw ProcessError.couldNotLaunch
-        }
-
-        for _ in 0..<48 {
-            try await Task.sleep(nanoseconds: 250_000_000)
-            if let pid = processID(forBundleIdentifier: bundleIdentifier) { return pid }
-        }
-        throw ProcessError.processNotFound
-    }
-
-    private enum ProcessError: LocalizedError {
-        case couldNotLaunch
-        case processNotFound
-
-        var errorDescription: String? {
-            switch self {
-            case .couldNotLaunch: return "iOS could not launch this app. Open it manually, then try again."
-            case .processNotFound: return "The app opened, but its process could not be found. Keep it open and try again."
-            }
-        }
-    }
-}
-
-@objc private protocol LSApplicationWorkspaceFactory {
-    @objc static func defaultWorkspace() -> AnyObject
-}
-
-@objc private protocol LSApplicationWorkspaceInstance {
-    @objc(openApplicationWithBundleID:)
-    func openApplication(withBundleID bundleIdentifier: String) -> Bool
 }
