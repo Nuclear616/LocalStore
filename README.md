@@ -23,7 +23,7 @@ It is a community-maintained sideloading app built on the foundations of the ope
 
 The project is built with the GitHub Actions workflow:
 
-[LocalStore IPA Build](https://github.com/nuclearcorez/LocalStore/actions/workflows/localstore-ipa.yml)
+[LocalStore IPA Build](https://github.com/Nuclear616/LocalStore/actions/workflows/localstore-ipa.yml)
 
 Builds and artifacts are available from the repository's Actions page.
 
