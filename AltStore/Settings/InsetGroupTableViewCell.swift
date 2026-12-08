@@ -35,6 +35,7 @@ class InsetGroupTableViewCell: UITableViewCell
     
     private let separatorView = UIView()
     private let insetView = UIView()
+    private let glassEffectView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
     
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?)
     {
@@ -63,6 +64,15 @@ class InsetGroupTableViewCell: UITableViewCell
         
         self.insetView.layer.masksToBounds = true
         self.insetView.layer.cornerRadius = 16
+        self.glassEffectView.translatesAutoresizingMaskIntoConstraints = false
+        self.insetView.addSubview(self.glassEffectView)
+        NSLayoutConstraint.activate([
+            self.glassEffectView.leadingAnchor.constraint(equalTo: self.insetView.leadingAnchor),
+            self.glassEffectView.trailingAnchor.constraint(equalTo: self.insetView.trailingAnchor),
+            self.glassEffectView.topAnchor.constraint(equalTo: self.insetView.topAnchor),
+            self.glassEffectView.bottomAnchor.constraint(equalTo: self.insetView.bottomAnchor)
+        ])
+        NotificationCenter.default.addObserver(self, selector: #selector(liquidGlassPreferenceChanged), name: Notification.Name("SideStoreThemeDidChangeNotification"), object: nil)
         
         // Get the preferred background color from Interface Builder if set.
         if let bgColor = self.backgroundColor, bgColor != .clear {
@@ -118,6 +128,11 @@ class InsetGroupTableViewCell: UITableViewCell
 
 private extension InsetGroupTableViewCell
 {
+    @objc func liquidGlassPreferenceChanged()
+    {
+        self.update()
+    }
+
     func update()
     {
         switch self.style
@@ -139,13 +154,14 @@ private extension InsetGroupTableViewCell
             self.separatorView.isHidden = true
         }
         
-        if self.isSelectable && (self.isHighlighted || self.isSelected)
-        {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.55)
-        }
-        else
-        {
-            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.25)
+        let liquidGlassEnabled = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? true
+        self.glassEffectView.isHidden = !liquidGlassEnabled
+        if liquidGlassEnabled {
+            self.insetView.backgroundColor = .clear
+        } else if self.isSelectable && (self.isHighlighted || self.isSelected) {
+            self.insetView.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+        } else {
+            self.insetView.backgroundColor = UIColor(white: 0.12, alpha: 1.0)
         }
     }
 }
