@@ -4,10 +4,10 @@ import Darwin
 private typealias ProcPID = Int32
 
 @_silgen_name("proc_listallpids")
-private func localstore_proc_listallpids(_ buffer: UnsafeMutableRawPointer?, _ buffersize: Int32) -> Int32
+private func localstore_proc_listallpids(_ buffer: UnsafeMutablePointer<ProcPID>?, _ buffersize: Int32) -> Int32
 
 @_silgen_name("proc_pidpath")
-private func localstore_proc_pidpath(_ pid: ProcPID, _ buffer: UnsafeMutableRawPointer?, _ buffersize: UInt32) -> Int32
+private func localstore_proc_pidpath(_ pid: ProcPID, _ buffer: UnsafeMutablePointer<CChar>?, _ buffersize: UInt32) -> Int32
 
 enum StikJITProcessFinder {
     static func processID(forBundleIdentifier bundleIdentifier: String) -> ProcPID? {
