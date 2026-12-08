@@ -33,6 +33,10 @@ final class CacheAppOperation: BasePipelineOperation<InstallAppOperationContext,
         return targetFileURL
     }
 
+    private static func log(_ message: String) {
+        print(message)
+    }
+
     @discardableResult
     static func cachePayload(for bundleURL: URL) throws -> (signature: String, targetFileURL: URL) {
         guard let signature = AppBundleFingerprint.compute(for: bundleURL) else {
@@ -43,10 +47,10 @@ final class CacheAppOperation: BasePipelineOperation<InstallAppOperationContext,
         if !FileManager.default.fileExists(atPath: targetFileURL.path) {
             let parentDir = targetFileURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true, attributes: nil)
-            debugLog("[CacheAppOperation] Caching app bundle for signature \(signature) to \(targetFileURL.path)")
+            Self.log("[CacheAppOperation] Caching app bundle for signature \(signature) to \(targetFileURL.path)")
             try FileManager.default.copyItem(at: bundleURL, to: targetFileURL, shouldReplace: true)
         } else {
-            debugLog("[CacheAppOperation] Payload already cached for signature \(signature), skipping copy.")
+            Self.log("[CacheAppOperation] Payload already cached for signature \(signature), skipping copy.")
         }
 
         return (signature, targetFileURL)
@@ -65,11 +69,11 @@ final class CacheAppOperation: BasePipelineOperation<InstallAppOperationContext,
                     let resourceValues = try payloadDir.resourceValues(forKeys: [.isDirectoryKey, .nameKey])
                     guard let isDirectory = resourceValues.isDirectory, let signature = resourceValues.name else { continue }
                     if isDirectory && !activeSignatures.contains(signature) {
-                        debugLog("[CacheAppOperation] DELETING UNUSED CACHED PAYLOAD: \(signature)")
+                        Self.log("[CacheAppOperation] DELETING UNUSED CACHED PAYLOAD: \(signature)")
                         try FileManager.default.removeItem(at: payloadDir)
                     }
                 } catch {
-                    debugLog("[CacheAppOperation] Failed to remove cached payload directory: \(error)")
+                    Self.log("[CacheAppOperation] Failed to remove cached payload directory: \(error)")
                 }
             }
         }
@@ -88,15 +92,15 @@ final class CacheAppOperation: BasePipelineOperation<InstallAppOperationContext,
                     if bundleID == "Payloads" { continue }
                     
                     if isDirectory && !activeBundleIDs.contains(bundleID) && !isActivelyManaging(bundleID) {
-                        debugLog("[CacheAppOperation] DELETING CACHED APP: \(bundleID)")
+                        Self.log("[CacheAppOperation] DELETING CACHED APP: \(bundleID)")
                         try FileManager.default.removeItem(at: appDirectory)
                     }
                 } catch {
-                    debugLog("[CacheAppOperation] Failed to remove cached app directory: \(error)")
+                    Self.log("[CacheAppOperation] Failed to remove cached app directory: \(error)")
                 }
             }
         } catch {
-            debugLog("[CacheAppOperation] Failed to remove cached apps: \(error)")
+            Self.log("[CacheAppOperation] Failed to remove cached apps: \(error)")
         }
     }
 }
