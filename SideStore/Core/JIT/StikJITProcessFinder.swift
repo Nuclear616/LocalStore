@@ -1,7 +1,7 @@
 import Foundation
 import Darwin
 
-private typealias ProcPID = Int32
+typealias ProcPID = Int32
 
 @_silgen_name("proc_listallpids")
 private func localstore_proc_listallpids(_ buffer: UnsafeMutablePointer<ProcPID>?, _ buffersize: Int32) -> Int32
