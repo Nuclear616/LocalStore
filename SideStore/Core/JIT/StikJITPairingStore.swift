@@ -66,7 +66,7 @@ enum StikJITPairingStore {
             throw PairingFileError.invalidFormat
         }
 
-        // Keep only the four RemotePairing fields. SideStore may also retain
+        // Keep only the four RemotePairing fields. The original pairing record may also retain
         // classic Lockdown keys in a combined plist; StikJIT's RPPairing parser
         // must receive a pure RemotePairing record.
         let remotePairing: [String: Any] = [
