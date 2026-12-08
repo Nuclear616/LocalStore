@@ -6,11 +6,10 @@ By contributing to this project (LocalStore), you agree to the Developer's Certi
 
 There are many ways to contribute to LocalStore, so if you aren't a developer, there are still many other ways you can help out:
 
--   [Writing documentation](https://github.com/SideStore/SideStore-Docs)
+-   Writing documentation for LocalStore.
 -   [Submitting detailed bug reports and suggesting new features](https://github.com/Nuclear616/LocalStore/issues/new/choose)
 -   Helping out with support
-    -   [Discord](https://discord.gg/sidestore-949183273383395328)
-    -   [GitHub Discussions](https://github.com/SideStore/SideStore/discussions)
+    -   [LocalStore GitHub Discussions](https://github.com/Nuclear616/LocalStore/discussions)
 
 However, this guide will focus on the development side of things. For now, we will only have setup information here, but you can [join our Discord](https://discord.gg/RgpFBX3Q3k) if you need help
 after setup.
@@ -36,7 +35,7 @@ This guide assumes you:
 3. Copy `CodeSigning.xcconfig.sample` to `CodeSigning.xcconfig` and fill in the values.
 4. **(Development only)** Change the value for `ALTDeviceID` in the Info.plist to your device's UDID. Normally, SideServer embeds the device's UDID in LocalStore's Info.plist during installation. When
    running through Xcode you'll need to set the value yourself or else LocalStore won't resign (or even install) apps for the proper device. You can achieve this by changing a few things to be able to
-   build and use SideStore.
+   build and use LocalStore.
 5. Finally, open `AltStore.xcodeproj` in Xcode.
 
 Next, make and test your changes. Then, commit and push your changes using git and make a pull request.
