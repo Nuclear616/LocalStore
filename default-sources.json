@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "default": [
+    {
+      "identifier": "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/localstore-source.json",
+      "sourceURL": "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/localstore-source.json"
+    }
+  ],
+  "blocked": []
+}
