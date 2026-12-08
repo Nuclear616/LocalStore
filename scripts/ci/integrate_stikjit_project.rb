@@ -57,6 +57,7 @@ helper.build_configurations.each do |configuration|
   settings["APPLICATION_EXTENSION_API_ONLY"] = "YES"
   settings["CODE_SIGNING_ALLOWED"] = "NO"
   settings["CODE_SIGNING_REQUIRED"] = "NO"
+  settings["CODE_SIGN_ENTITLEMENTS"] = ""
   settings["GENERATE_INFOPLIST_FILE"] = "NO"
   settings["INFOPLIST_FILE"] = "StikJITHelper/Info.plist"
   settings["IPHONEOS_DEPLOYMENT_TARGET"] = "17.4"
