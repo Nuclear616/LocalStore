@@ -11,6 +11,7 @@ private struct StikJITAppItem: Identifiable {
     var processID: Int32?
 }
 
+@MainActor
 struct StikJITView: View {
     @State private var apps: [StikJITAppItem] = []
     @State private var isLoading = true
