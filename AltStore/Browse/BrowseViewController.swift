@@ -366,14 +366,18 @@ private extension BrowseViewController
         {
             tintColor = source.effectiveTintColor?.adjustedForDisplay ?? .altPrimary
             
-            self.title = source.name
-                        
+            let isBuiltInLocalStoreSource = source.identifier == Source.altStoreIdentifier
+            self.title = isBuiltInLocalStoreSource ? "LocalStore" : source.name
+            
             self.titleSourceIconView.backgroundColor = tintColor
             self.titleSourceIconView.isHidden = false
             
             self.titleCategoryIconView.isHidden = true
             
-            if let iconURL = source.effectiveIconURL
+            if isBuiltInLocalStoreSource {
+                self.titleSourceIconView.image = UIImage(named: "LocalStoreSourceIcon")
+                self.titleSourceIconView.backgroundColor = .white
+            } else if let iconURL = source.effectiveIconURL
             {
                 Task { [weak self] in
                     do
