@@ -308,44 +308,12 @@ struct DeveloperOptionsView: View {
                 
                 // Section 3: WireGuard Configuration
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("WIREGUARD CONFIGURATION")
+                    Text("NETWORK CONFIGURATION")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Color.white.opacity(0.6))
                         .padding(.horizontal, 16)
                     
                     VStack(spacing: 0) {
-                        SwiftUI.Button(action: { triggerStartEMProxy() }) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "play.circle")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .foregroundColor(.white)
-                                Text("Start EMProxy")
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundColor(.white)
-                                Spacer()
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 50)
-                        }
-                        
-                        divider
-                        
-                        SwiftUI.Button(action: { triggerStopEMProxy() }) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "stop.circle")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .foregroundColor(.white)
-                                Text("Stop EMProxy")
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundColor(.white)
-                                Spacer()
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 50)
-                        }
-                        
-                        divider
-                        
                         toggleRow(title: "Show WireGuard Settings", isOn: Binding(
                             get: { alwaysShowWireGuardConfig },
                             set: { newValue in
@@ -830,42 +798,6 @@ struct DeveloperOptionsView: View {
     }
 
     
-    private func triggerStartEMProxy() {
-        guard let top = UIApplication.shared.topViewController() else { return }
-        Task {
-            do {
-                try await startEMProxy()
-                await MainActor.run {
-                    let toastView = ToastView(text: NSLocalizedString("Started EMProxy", comment: ""), detailText: "EMProxy loopback server is running.")
-                    toastView.show(in: top)
-                }
-            } catch {
-                await MainActor.run {
-                    let toastView = ToastView(text: NSLocalizedString("Failed to start EMProxy!", comment: ""), detailText: error.localizedDescription)
-                    toastView.show(in: top)
-                }
-            }
-        }
-    }
-    
-    private func triggerStopEMProxy() {
-        guard let top = UIApplication.shared.topViewController() else { return }
-        Task {
-            do {
-                try await stopEMProxy()
-                await MainActor.run {
-                    let toastView = ToastView(text: NSLocalizedString("Stopped EMProxy", comment: ""), detailText: "EMProxy loopback server stopped.")
-                    toastView.show(in: top)
-                }
-            } catch {
-                await MainActor.run {
-                    let toastView = ToastView(text: NSLocalizedString("Failed to stop EMProxy!", comment: ""), detailText: error.localizedDescription)
-                    toastView.show(in: top)
-                }
-            }
-        }
-    }
-
     private func triggerStartBackgroundService() {
         guard let top = UIApplication.shared.topViewController() else { return }
         let started = BackgroundServiceManager.ensureBackgroundServicesStarted()
