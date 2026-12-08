@@ -401,7 +401,7 @@ private extension MyAppsViewController
             
             var versionText = latestSupportedVersion.localizedVersion
 
-            // If the app is SideStore itself, remove the build number to save space
+            // If the app is LocalStore itself, remove the build number to save space
             if app.bundleIdentifier == Bundle.Info.appbundleIdentifier,
                let version = SemanticVersion(latestSupportedVersion.version)
             {
@@ -641,7 +641,7 @@ private extension MyAppsViewController
         }
         catch
         {
-            debugLog("[SideStore] Failed to fetch updates: \(error)")
+            debugLog("[LocalStore] Failed to fetch updates: \(error)")
         }
     }
 }
@@ -1873,7 +1873,7 @@ private extension MyAppsViewController
                         }
                         catch
                         {
-                            debugLog("[SideStore] Failed to assign error \(sanitizedError.localizedErrorCode) to source \(sourceID). \(error)")
+                            debugLog("[LocalStore] Failed to assign error \(sanitizedError.localizedErrorCode) to source \(sourceID). \(error)")
                         }
                     }
                     
