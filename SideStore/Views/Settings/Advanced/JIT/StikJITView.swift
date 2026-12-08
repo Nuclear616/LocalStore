@@ -41,8 +41,10 @@ struct StikJITView: View {
                     )
                     .foregroundStyle(StikJITPairingStore.hasPairingFile ? .green : .secondary)
                     Spacer()
-                    Button("Sync") { syncPairingFile() }
-                        .font(.subheadline.weight(.semibold))
+                    SwiftUI.Button(action: { syncPairingFile() }) {
+                        Text("Sync")
+                            .font(Font.subheadline.weight(.semibold))
+                    }
                 }
 
                 if let statusMessage {
