@@ -337,7 +337,7 @@ def generate_metadata(release_tag, short_commit, marketing_version, channel, bun
 
     run(cmd)
 
-def deploy(repo, source_json, release_tag, marketing_version):
+def deploy(repo, source_json, release_tag, marketing_version, branch="main"):
     repo = (ROOT / repo).resolve()
     source_json_path = repo / source_json
     metadata = 'source-metadata.json'
@@ -356,23 +356,23 @@ def deploy(repo, source_json, release_tag, marketing_version):
     run("git config user.email '41898282+github-actions[bot]@users.noreply.github.com'", check=False, cwd=repo)
 
     # ------------------------------------------------------
-    run("git fetch origin main", check=False, cwd=repo)
-    run("git switch main || git switch -c main origin/main", cwd=repo)
-    run("git reset --hard origin/main", cwd=repo)
+    run(f"git fetch origin {branch}", check=False, cwd=repo)
+    run(f"git switch {branch} || git switch -c {branch} origin/{branch}", cwd=repo)
+    run(f"git reset --hard origin/{branch}", cwd=repo)
     # ------------------------------------------------------
 
     max_attempts = 5
     for attempt in range(1, max_attempts + 1):
         if attempt > 1:
-            run("git fetch --depth=1 origin HEAD", check=False, cwd=repo)
-            run("git reset --hard FETCH_HEAD", check=False, cwd=repo)
+            run(f"git fetch --depth=1 origin {branch}", check=False, cwd=repo)
+            run(f"git reset --hard origin/{branch}", check=False, cwd=repo)
 
         # regenerate after reset so we don't lose changes
         run(f"python3 {SCRIPTS}/update_source_metadata.py '{ROOT}/{metadata}' '{source_json_path}'", cwd=repo)
         run(f"git add --verbose {source_json}", cwd=repo)
         run(f"git commit -m '{release_tag} - deployed {marketing_version}' || true", cwd=repo)
 
-        rc = subprocess.call("git push", shell=True, cwd=repo)
+        rc = subprocess.call(f"git push origin HEAD:refs/heads/{branch}", shell=True, cwd=repo)
 
         if rc == 0:
             print("Deploy push succeeded", file=sys.stderr)
@@ -596,7 +596,7 @@ COMMANDS = {
     "generate-metadata"       : (generate_metadata,          7,
                                  "<release_tag> <short_commit> <marketing_version> <channel> <bundle_id> <ipa_name> [last_successful_commit]"),
     "deploy"                  : (deploy,                     4,
-                                 "<repo> <source_json> <release_tag> <marketing_version>"),
+                                 "<repo> <source_json> <release_tag> <marketing_version> [branch]"),
     "upload-release"          : (upload_release,             5,
                                  "<release_name> <release_tag> <commit_sha> <repo> <upstream_tag_recommended> [is_stable]"),}
 
