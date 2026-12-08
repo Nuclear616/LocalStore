@@ -58,7 +58,10 @@ enum StikJITPairingStore {
             format: nil
         )
 
-        guard propertyList is [String: Any] else {
+        guard let pairing = propertyList as? [String: Any],
+              let publicKey = pairing["public_key"] as? Data, publicKey.count == 32,
+              let privateKey = pairing["private_key"] as? Data, privateKey.count == 32,
+              let identifier = pairing["identifier"] as? String, !identifier.isEmpty else {
             throw PairingFileError.invalidFormat
         }
 
