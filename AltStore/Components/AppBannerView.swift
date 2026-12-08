@@ -185,7 +185,10 @@ extension AppBannerView
             self.sourceIconImageView.isHidden = false
             self.sourceIconImageView.backgroundColor = source.effectiveTintColor?.adjustedForDisplay ?? .altPrimary
             
-            if let iconURL = source.effectiveIconURL
+            if source.identifier == Source.altStoreIdentifier {
+                self.sourceIconImageView.image = UIImage(named: "LocalStoreSourceIcon")
+                self.sourceIconImageView.backgroundColor = .white
+            } else if let iconURL = source.effectiveIconURL
             {
                 if let cached = ImagePipeline.shared.cache[iconURL]
                 {
