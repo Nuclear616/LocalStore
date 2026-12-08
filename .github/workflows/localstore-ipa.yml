@@ -116,8 +116,13 @@ jobs:
           unzip -q LocalStore.ipa -d "$verify_dir"
           app="$verify_dir/Payload/LocalStore.app"
           helper="$app/PlugIns/StikJITHelper.appex"
+          test -x "$app/LocalStore"
           test -x "$helper/StikJITHelper"
           test -f "$helper/Frameworks/StikJIT.framework/StikJIT"
+          app_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          helper_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
+          test "$app_bundle_id" = "com.nuclearcorez.localstore"
+          test "$helper_bundle_id" = "com.nuclearcorez.localstore.StikJITHelper"
           plutil -lint "$helper/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$helper/Info.plist" | grep -qx 'com.apple.ar.viewer'
           echo "Verified StikJIT helper extension and embedded framework in IPA."
