@@ -75,6 +75,8 @@ class BrowseViewController: UICollectionViewController
     override func viewDidLoad()
     {
         super.viewDidLoad()
+
+        SourcesViewController.removeLegacySideStoreCommunitySourceIfNeeded()
         
         self.collectionView.backgroundColor = .altBackground
         self.collectionView.alwaysBounceVertical = true
