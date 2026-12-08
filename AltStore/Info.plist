@@ -57,6 +57,7 @@
 			<string>LocalStore General</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>localstore</string>
 				<string>sidestore</string>
 			</array>
 		</dict>
@@ -80,6 +81,7 @@
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>localstore</string>
 		<string>sidestore-com.SideStore.SideStore</string>
 		<string>sidestore-com.SideStore.SideStore.Beta</string>
 		<string>localdevvpn</string>
