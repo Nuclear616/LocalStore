@@ -139,15 +139,16 @@ extension AppBannerView
 
                 // Keep LocalStore's own app row branded as LocalStore even if
                 // its installed StoreApp metadata came from an older SideStore feed.
-                if let installedApp = app as? InstalledApp,
-                   installedApp.bundleIdentifier == Bundle.Info.appbundleIdentifier {
+                let isLocalStoreApp = (app as? InstalledApp)?.bundleIdentifier == Bundle.Info.appbundleIdentifier
+                if isLocalStoreApp {
                     self.developerName = "LocalStore"
                     self.isLocalStore = true
-                    return
                 }
 
                 guard let storeApp = (app as? StoreApp) ?? (app as? InstalledApp)?.storeApp else { return }
-                self.developerName = storeApp.developerName
+                if !isLocalStoreApp {
+                    self.developerName = storeApp.developerName
+                }
 
                 // Determine the beta badge using a fallback chain:
                 // 1. For installed apps: use the persisted releaseTrack (the track it was installed from)
