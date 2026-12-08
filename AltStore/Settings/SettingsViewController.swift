@@ -516,7 +516,6 @@ private extension SettingsViewController
         settingsHeaderFooterView.contentView.backgroundColor = .clear
         settingsHeaderFooterView.primaryLabel.textColor = UIColor(red: 1.0, green: 0.22, blue: 0.31, alpha: 1)
         settingsHeaderFooterView.primaryLabel.font = .systemFont(ofSize: 12, weight: .bold)
-        settingsHeaderFooterView.primaryLabel.letterSpacing = 1.1
         settingsHeaderFooterView.secondaryLabel.textColor = UIColor.white.withAlphaComponent(0.52)
         settingsHeaderFooterView.secondaryLabel.font = .systemFont(ofSize: 12, weight: .regular)
         settingsHeaderFooterView.button.isHidden = true
