@@ -131,11 +131,21 @@ extension AppBannerView
             var name: String
             var developerName: String? = nil
             var isBeta: Bool = false
+            var isLocalStore = false
             
             init(app: AppProtocol)
             {
                 self.name = app.name
-                                
+
+                // Keep LocalStore's own app row branded as LocalStore even if
+                // its installed StoreApp metadata came from an older SideStore feed.
+                if let installedApp = app as? InstalledApp,
+                   installedApp.bundleIdentifier == Bundle.Info.appbundleIdentifier {
+                    self.developerName = "LocalStore"
+                    self.isLocalStore = true
+                    return
+                }
+
                 guard let storeApp = (app as? StoreApp) ?? (app as? InstalledApp)?.storeApp else { return }
                 self.developerName = storeApp.developerName
 
@@ -180,7 +190,13 @@ extension AppBannerView
         }
         self.buttonLabel.isHidden = true
         
-        if let source = app.storeApp?.source, showSourceIcon
+        if values.isLocalStore
+        {
+            self.sourceIconImageView.isHidden = false
+            self.sourceIconImageView.backgroundColor = .white
+            self.sourceIconImageView.image = UIImage(named: "LocalStoreSourceIcon")
+        }
+        else if let source = app.storeApp?.source, showSourceIcon
         {
             self.sourceIconImageView.isHidden = false
             self.sourceIconImageView.backgroundColor = source.effectiveTintColor?.adjustedForDisplay ?? .altPrimary
