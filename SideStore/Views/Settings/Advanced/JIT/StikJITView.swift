@@ -1,0 +1,291 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+private struct StikJITAppItem: Identifiable {
+    let id: String
+    let name: String
+    let bundleIdentifier: String
+    let icon: UIImage?
+    let script: String
+}
+
+struct StikJITView: View {
+    @State private var apps: [StikJITAppItem] = []
+    @State private var isLoading = true
+    @State private var busyBundleID: String?
+    @State private var isPreparing = false
+    @State private var isImportingPairingFile = false
+    @State private var pairingFileError: String?
+    @State private var operationError: String?
+    @State private var statusMessage: String?
+    @State private var forceScript = false
+    @State private var txmPresent: Bool?
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    Label(
+                        StikJITPairingStore.hasPairingFile ? "Pairing file ready" : "Pairing file missing",
+                        systemImage: StikJITPairingStore.hasPairingFile ? "checkmark.circle.fill" : "exclamationmark.circle"
+                    )
+                    .foregroundStyle(StikJITPairingStore.hasPairingFile ? .green : .secondary)
+                    Spacer()
+                    Button("Sync") { syncPairingFile() }
+                        .font(.subheadline.weight(.semibold))
+                }
+
+                if let statusMessage {
+                    Text(statusMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Toggle("Force JIT script", isOn: $forceScript)
+
+                HStack {
+                    Button {
+                        prepareDevice()
+                    } label: {
+                        if isPreparing { ProgressView() } else { Label("Prepare Device", systemImage: "wrench.and.screwdriver") }
+                    }
+                    .disabled(isPreparing || !StikJITPairingStore.hasPairingFile)
+
+                    Spacer()
+
+                    Button("Import File") { isImportingPairingFile = true }
+                        .font(.subheadline)
+                }
+
+                Button(role: .destructive) {
+                    resetDDI()
+                } label: {
+                    Label("Reset Developer Disk Image Cache", systemImage: "arrow.counterclockwise")
+                }
+                .disabled(isPreparing || busyBundleID != nil)
+            } header: {
+                Text("Device Setup")
+            } footer: {
+                Text("StikJIT uses the device's RemotePairing tunnel. LocalDevVPN is required for this JIT connection; Apple ID sign-in and app signing continue to connect directly over HTTPS without it.")
+            }
+
+            Section {
+                if isLoading {
+                    HStack { Spacer(); ProgressView("Loading installed apps…"); Spacer() }
+                } else if apps.isEmpty {
+                    ContentUnavailableView("No LocalStore Apps", systemImage: "app.dashed", description: Text("Install an app through LocalStore and it will appear here."))
+                } else {
+                    ForEach(apps) { app in
+                        HStack(spacing: 12) {
+                            Group {
+                                if let icon = app.icon {
+                                    Image(uiImage: icon).resizable().scaledToFit()
+                                } else {
+                                    Image(systemName: "app.fill").resizable().scaledToFit().padding(8)
+                                }
+                            }
+                            .frame(width: 42, height: 42)
+                            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(app.name).font(.body.weight(.semibold))
+                                Text(app.bundleIdentifier)
+                                    .font(.caption2.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                Text("\(app.script).js")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer(minLength: 6)
+
+                            Button {
+                                enableJIT(for: app)
+                            } label: {
+                                if busyBundleID == app.id {
+                                    ProgressView()
+                                } else {
+                                    Text("Enable JIT")
+                                        .font(.caption.weight(.semibold))
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Color(red: 0.95, green: 0.05, blue: 0.16))
+                            .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile)
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            } header: {
+                Text("Installed Apps")
+            } footer: {
+                Text("Apps must be running, signed with get-task-allow, and support the selected JIT script. StikJIT reports the actual attach or script error if an app is incompatible.")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("StikJIT")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            syncPairingFileFileQuietly()
+            await loadApps()
+        }
+        .fileImporter(
+            isPresented: $isImportingPairingFile,
+            allowedContentTypes: [.data, .propertyList],
+            allowsMultipleSelection: false
+        ) { result in
+            do {
+                guard let url = try result.get().first else { return }
+                try StikJITPairingStore.importPairingFile(from: url)
+                statusMessage = "Pairing file imported."
+            } catch {
+                pairingFileError = error.localizedDescription
+            }
+        }
+        .alert("StikJIT", isPresented: Binding(
+            get: { operationError != nil },
+            set: { if !$0 { operationError = nil } }
+        )) {
+            Button("OK", role: .cancel) { operationError = nil }
+        } message: {
+            Text(operationError ?? "")
+        }
+        .alert("Pairing File", isPresented: Binding(
+            get: { pairingFileError != nil },
+            set: { if !$0 { pairingFileError = nil } }
+        )) {
+            Button("OK", role: .cancel) { pairingFileError = nil }
+        } message: {
+            Text(pairingFileError ?? "")
+        }
+    }
+
+    private func syncPairingFile() {
+        do {
+            let copied = try StikJITPairingStore.importSideStorePairingFileIfAvailable()
+            statusMessage = copied ? "Imported SideStore's RemotePairing file." :
+                (StikJITPairingStore.hasPairingFile ? "Using the saved StikJIT pairing file." : "SideStore has no RemotePairing file yet.")
+        } catch {
+            pairingFileError = error.localizedDescription
+        }
+    }
+
+    private func syncPairingFileFileQuietly() {
+        do {
+            if try StikJITPairingStore.importSideStorePairingFileIfAvailable() {
+                statusMessage = "Imported SideStore's RemotePairing file."
+            }
+        } catch {
+            pairingFileError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func loadApps() async {
+        defer { isLoading = false }
+        let context = DatabaseManager.shared.persistentContainer.viewContext
+        let request = InstalledApp.fetchRequest()
+        request.predicate = NSPredicate(format: "isActive == YES")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+
+        do {
+            let installed = try context.fetch(request)
+            var items: [StikJITAppItem] = []
+            for app in installed {
+                let icon = try? await app.loadIcon()
+                let name = app.name
+                let bundleID = app.resignedBundleIdentifier
+                let script = Self.scriptName(for: name)
+                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script))
+            }
+            apps = items
+        } catch {
+            operationError = "Could not load LocalStore's installed app list: \(error.localizedDescription)"
+        }
+    }
+
+    private static func scriptName(for appName: String) -> String {
+        switch appName.lowercased() {
+        case "dolphinios", "flycast", "utm", "armsx2 ios":
+            return "legacy"
+        default:
+            return "universal"
+        }
+    }
+
+    private func prepareDevice() {
+        guard StikJITPairingStore.hasPairingFile else {
+            operationError = "Import or sync a RemotePairing file first."
+            return
+        }
+        isPreparing = true
+        statusMessage = "Preparing device…"
+        Task {
+            do {
+                let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
+                let response = try await send(.prepare(pairingData: data))
+                txmPresent = response.txmPresent
+                guard response.success else { throw NSError(domain: "LocalStore.StikJIT", code: 10, userInfo: [NSLocalizedDescriptionKey: response.message]) }
+                statusMessage = response.message
+            } catch {
+                operationError = error.localizedDescription
+            }
+            isPreparing = false
+        }
+    }
+
+    private func resetDDI() {
+        Task {
+            do {
+                let response = try await send(.resetDDI)
+                guard response.success else { throw NSError(domain: "LocalStore.StikJIT", code: 11, userInfo: [NSLocalizedDescriptionKey: response.message]) }
+                statusMessage = response.message
+            } catch {
+                operationError = error.localizedDescription
+            }
+        }
+    }
+
+    private func enableJIT(for app: StikJITAppItem) {
+        guard StikJITPairingStore.hasPairingFile else {
+            operationError = "Import or sync a RemotePairing file first."
+            return
+        }
+        busyBundleID = app.id
+        statusMessage = "Launching \(app.name)…"
+        Task {
+            do {
+                let pid = try await StikJITProcessFinder.launchAndFindProcess(bundleIdentifier: app.bundleIdentifier)
+                let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
+                let request = StikJITHelperRequest.enable(
+                    targetPID: pid,
+                    pairingData: data,
+                    script: app.script,
+                    forceScript: forceScript
+                )
+                statusMessage = "Running \(app.script).js for \(app.name)…"
+                let response = try await send(request)
+                txmPresent = response.txmPresent
+                guard response.success else {
+                    throw NSError(domain: "LocalStore.StikJIT", code: 12, userInfo: [NSLocalizedDescriptionKey: response.message])
+                }
+                statusMessage = response.message
+            } catch {
+                operationError = error.localizedDescription
+            }
+            busyBundleID = nil
+        }
+    }
+
+    private func send(_ request: StikJITHelperRequest) async throws -> StikJITHelperResponse {
+        try await withCheckedThrowingContinuation { continuation in
+            StikJITHelperClient.send(request) { result in
+                switch result {
+                case .success(let response): continuation.resume(returning: response)
+                case .failure(let error): continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+}
