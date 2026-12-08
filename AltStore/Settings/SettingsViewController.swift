@@ -76,7 +76,7 @@ extension SettingsViewController
     {
         case sendFeedback           // row 0 - Send Feedback
         case refreshAttempts        // row 1 - View Refresh Attempts
-        case refreshSideJITServer   // row 2 - SideJITServer
+        case stikJIT                 // row 2 - Built-in StikJIT
         case pairingFileManagement  // row 3 - Pairing File Management
         case anisetteServers        // row 4 - Anisette Servers
         case connectionConfig       // row 5 - Connection Configuration
@@ -88,10 +88,9 @@ extension SettingsViewController
         case userCustomizations     // row 11 - User Customizations
 
         static var allCases: [AdvancedSettingsRow] {
-            // Keep the advanced settings focused on user-facing LocalStore features.
-            // Feedback, refresh-attempt history, legacy SideJITServer, and backup/restore
-            // are intentionally hidden from the settings interface.
-            var rows: [AdvancedSettingsRow] = [.pairingFileManagement]
+            // StikJIT is the first Advanced Settings entry. Legacy SideJITServer
+            // diagnostics remain hidden; compatible repositories can still be added manually.
+            var rows: [AdvancedSettingsRow] = [.stikJIT, .pairingFileManagement]
             if !UserDefaults.standard.useOnDeviceAnisette {
                 rows.append(.anisetteServers)
             }
@@ -1252,9 +1251,9 @@ extension SettingsViewController
                 alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
                 self.present(alertController, animated: true, completion: nil)
                 
-            case .refreshSideJITServer:
-                let jitConfigView = SideJITServerConfigView()
-                let vc = UIHostingController(rootView: jitConfigView)
+            case .stikJIT:
+                let stikJITView = StikJITView()
+                let vc = UIHostingController(rootView: stikJITView)
                 #if !os(tvOS)
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()
