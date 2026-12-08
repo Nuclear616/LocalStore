@@ -147,7 +147,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
 
         // Recreate Database if requested
-        // NOTE: Userdefaults are local to the SideStore.app sandbox and are not shared
+        // NOTE: Userdefaults are local to the LocalStore.app sandbox and are not shared
         if UserDefaults.standard.recreateDatabaseOnNextStart{
             // reset the state
             UserDefaults.standard.recreateDatabaseOnNextStart = false
@@ -310,7 +310,7 @@ private extension AppDelegate
         let pipeline = ImagePipeline { configuration in
             do
             {
-                let dataCache = try DataCache(name: "io.sidestore.Nuke")
+                let dataCache = try DataCache(name: "io.nuclearcorez.localstore.Nuke")
                 dataCache.sizeLimit = 512 * 1024 * 1024 // 512MB
                 
                 configuration.dataCache = dataCache
