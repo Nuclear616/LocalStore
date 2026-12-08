@@ -159,7 +159,7 @@ extension SourcesViewController
                 }
                 UserDefaults.standard.set(true, forKey: migrationKey)
             } catch {
-                debugLog("[SourcesViewController] Could not remove the legacy default source: \\(error)")
+                debugLog("[SourcesViewController] Could not remove the legacy default source: \(error)")
             }
         }
     }
