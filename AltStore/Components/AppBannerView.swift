@@ -356,13 +356,14 @@ extension AppBannerView
             subtitle = source.sourceURL.absoluteString
         }
         
-        self.titleLabel.text = source.name
-        self.subtitleLabel.text = subtitle
+        let isBuiltInLocalStoreSource = source.identifier == Source.altStoreIdentifier
+        self.titleLabel.text = isBuiltInLocalStoreSource ? "LocalStore" : source.name
+        self.subtitleLabel.text = isBuiltInLocalStoreSource ? "Built-in source" : subtitle
         
-        let tintColor = source.effectiveTintColor ?? .altPrimary
+        let tintColor = isBuiltInLocalStoreSource ? UIColor(hexString: "#F20D2F") : (source.effectiveTintColor ?? .altPrimary)
         self.tintColor = tintColor
         
-        let accessibilityLabel = source.name + "\n" + subtitle
+        let accessibilityLabel = self.titleLabel.text! + "\n" + (self.subtitleLabel.text ?? subtitle)
         self.accessibilityLabel = accessibilityLabel
     }
 }
