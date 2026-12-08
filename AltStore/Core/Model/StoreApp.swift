@@ -695,7 +695,7 @@ public extension StoreApp
         let app = StoreApp(context: context)
         app.name = "LocalStore"
         app.bundleIdentifier = placeholderBundleId
-        app.developerName = "LocalStore"
+        app.developerName = "LocalStore Team"
         app.localizedDescription = "LocalStore is an alternative app store."
         app.iconURL = localStoreAppIconURL        
         app.screenshotURLs = []
