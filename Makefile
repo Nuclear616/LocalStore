@@ -250,10 +250,10 @@ clean-build:
 	@xcodebuild clean -project AltStore.xcodeproj -scheme SideStore
 
 fakesign-apps:
-	ldid -SAltStore/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/SideStore
-	ldid -SAltWidget/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
-	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
 	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
+	ldid -S SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
+	ldid -SAltWidget/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
+	ldid -SAltStore/Resources/ReleaseEntitlements.plist SideStore.xcarchive/Products/Applications/SideStore.app/SideStore
 
 fakesign-sidebackup:	
 	@echo ''
