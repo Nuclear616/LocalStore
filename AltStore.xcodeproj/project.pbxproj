@@ -18,6 +18,10 @@
 		A8E8DEA93059BC9800F69B47 /* CodeSignKit in Frameworks */ = {isa = PBXBuildFile; productRef = A8E8DEA83059BC9800F69B47 /* CodeSignKit */; };
 		A8F5E9AF30422E3600DBD7E1 /* SideSign in Frameworks */ = {isa = PBXBuildFile; productRef = A8F5E9AE30422E3600DBD7E1 /* SideSign */; };
 		BF989177250AABF4002ACF50 /* AltWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BF989167250AABF3002ACF50 /* AltWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+
+        C10000000000000000000020 /* StikJIT in Frameworks */ = {isa = PBXBuildFile; fileRef = C10000000000000000000019 /* StikJIT.xcframework */; };
+        C10000000000000000000021 /* StikJIT in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C10000000000000000000019 /* StikJIT.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+        C10000000000000000000022 /* StikJITHelper.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000011 /* StikJITHelper.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +39,8 @@
 			remoteGlobalIDString = BF989166250AABF3002ACF50;
 			remoteInfo = AltWidgetExtension;
 		};
+
+        C10000000000000000000025 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = BFD247622284B9A500981D42 /* Project object */; proxyType = 1; remoteGlobalIDString = C10000000000000000000010; remoteInfo = StikJITHelper; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -55,10 +61,13 @@
 			dstSubfolderSpec = 13;
 			files = (
 				BF989177250AABF4002ACF50 /* AltWidgetExtension.appex in Embed Foundation Extensions */,
+			C10000000000000000000022 /* StikJITHelper.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+        C10000000000000000000018 /* Embed Frameworks */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (C10000000000000000000021 /* StikJIT in Embed Frameworks */, ); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -73,6 +82,9 @@
 		BF58047B246A28F7008AE704 /* SideBackup.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SideBackup.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF989167250AABF3002ACF50 /* AltWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AltWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BFD2476A2284B9A500981D42 /* SideStore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SideStore.app; sourceTree = BUILT_PRODUCTS_DIR; };
+
+        C10000000000000000000011 /* StikJITHelper.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StikJITHelper.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+        C10000000000000000000019 /* StikJIT.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/StikJIT.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -217,6 +229,8 @@
 			);
 			target = BF989166250AABF3002ACF50 /* AltWidgetExtension */;
 		};
+
+        C10000000000000000000024 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, ); target = C10000000000000000000010 /* StikJITHelper */; };
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -226,6 +240,9 @@
 		A8EEC71D2F4B10D900F2436D /* xcconfigs */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = xcconfigs; sourceTree = "<group>"; };
 		A8EEC8412F4B146A00F2436D /* AltStore */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EEC8CB2F4B146B00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, A8EEC8CD2F4B146B00F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = AltStore; sourceTree = "<group>"; };
 		A8EECF2A2F4B195000F2436D /* SideStore */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A8EECF492F4B195000F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, A8EECF4A2F4B195000F2436D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SideStore; sourceTree = "<group>"; };
+
+        C10000000000000000000023 /* StikJITHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C10000000000000000000024 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = StikJITHelper; sourceTree = "<group>"; };
+        C10000000000000000000027 /* StikJITShared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = StikJITShared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -259,12 +276,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+        C10000000000000000000016 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (C10000000000000000000020 /* StikJIT in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		A8E8DEA73059BC9800F69B47 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+			C10000000000000000000019 /* StikJIT.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -277,6 +297,8 @@
 				A8EEC3482F4B0D8600F2436D /* Shared */,
 				A8EECF2A2F4B195000F2436D /* SideStore */,
 				A8EEC3D92F4B0FC800F2436D /* SideBackup */,
+				C10000000000000000000023 /* StikJITHelper */,
+				C10000000000000000000027 /* StikJITShared */,
 				A8EEC71D2F4B10D900F2436D /* xcconfigs */,
 				BFD2476B2284B9A500981D42 /* Products */,
 				B3C39607284F4C8400DA9E2F /* Build.xcconfig */,
@@ -297,6 +319,7 @@
 				BFD2476A2284B9A500981D42 /* SideStore.app */,
 				BF58047B246A28F7008AE704 /* SideBackup.app */,
 				BF989167250AABF3002ACF50 /* AltWidgetExtension.appex */,
+			C10000000000000000000011 /* StikJITHelper.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -361,11 +384,13 @@
 			dependencies = (
 				0ED4AEC92E6DDB2A0039E2C0 /* PBXTargetDependency */,
 				BF989176250AABF4002ACF50 /* PBXTargetDependency */,
+			C10000000000000000000026 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A8EEC3482F4B0D8600F2436D /* Shared */,
 				A8EEC8412F4B146A00F2436D /* AltStore */,
 				A8EECF2A2F4B195000F2436D /* SideStore */,
+			C10000000000000000000027 /* StikJITShared */,
 			);
 			name = SideStore;
 			packageProductDependencies = (
@@ -381,6 +406,19 @@
 			productReference = BFD2476A2284B9A500981D42 /* SideStore.app */;
 			productType = "com.apple.product-type.application";
 		};
+
+        C10000000000000000000010 /* StikJITHelper */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = C10000000000000000000012 /* Build configuration list for PBXNativeTarget "StikJITHelper" */;
+            buildPhases = (C10000000000000000000015 /* Sources */, C10000000000000000000016 /* Frameworks */, C10000000000000000000017 /* Resources */, C10000000000000000000018 /* Embed Frameworks */,);
+            buildRules = ();
+            dependencies = ();
+            fileSystemSynchronizedGroups = (C10000000000000000000023 /* StikJITHelper */, C10000000000000000000027 /* StikJITShared */,);
+            name = StikJITHelper;
+            productName = StikJITHelper;
+            productReference = C10000000000000000000011 /* StikJITHelper.appex */;
+            productType = "com.apple.product-type.app-extension";
+        };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -399,6 +437,7 @@
 						CreatedOnToolsVersion = 12.0;
 						LastSwiftMigration = 1200;
 					};
+					C10000000000000000000010 = { CreatedOnToolsVersion = 26.3; };
 					BFD247692284B9A500981D42 = {
 						CreatedOnToolsVersion = 10.2.1;
 						LastSwiftMigration = 1020;
@@ -439,6 +478,7 @@
 				BFD247692284B9A500981D42 /* SideStore */,
 				BF58047A246A28F7008AE704 /* SideBackup */,
 				BF989166250AABF3002ACF50 /* AltWidgetExtension */,
+			C10000000000000000000010 /* StikJITHelper */,
 			);
 		};
 /* End PBXProject section */
@@ -466,6 +506,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+        C10000000000000000000017 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -512,6 +554,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+        C10000000000000000000015 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -526,6 +570,8 @@
 			target = BF989166250AABF3002ACF50 /* AltWidgetExtension */;
 			targetProxy = BF989175250AABF4002ACF50 /* PBXContainerItemProxy */;
 		};
+
+        C10000000000000000000026 /* PBXTargetDependency */ = {isa = PBXTargetDependency; platformFilter = ios; target = C10000000000000000000010 /* StikJITHelper */; targetProxy = C10000000000000000000025 /* PBXContainerItemProxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -908,6 +954,63 @@
 			};
 			name = Release;
 		};
+
+        C10000000000000000000013 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReferenceAnchor = A8EEC71D2F4B10D900F2436D /* xcconfigs */;
+            baseConfigurationReferenceRelativePath = StikJITHelper.xcconfig;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CLANG_ENABLE_MODULES = YES;
+                CODE_SIGN_IDENTITY = "iPhone Developer";
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = "$(inherited)";
+                DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+                DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
+                ENABLE_DEBUG_DYLIB = NO;
+                FRAMEWORK_SEARCH_PATHS = "$(inherited)";
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = StikJITHelper/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+                PRODUCT_BUNDLE_IDENTIFIER = "$(MAIN_BUNDLE_IDENTIFIER).StikJITHelper";
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        C10000000000000000000014 /* Release */ = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReferenceAnchor = A8EEC71D2F4B10D900F2436D /* xcconfigs */;
+            baseConfigurationReferenceRelativePath = StikJITHelper.xcconfig;
+            buildSettings = {
+                APPLICATION_EXTENSION_API_ONLY = YES;
+                CLANG_ENABLE_MODULES = YES;
+                CODE_SIGN_IDENTITY = "iPhone Developer";
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = "$(inherited)";
+                DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+                DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
+                ENABLE_DEBUG_DYLIB = NO;
+                FRAMEWORK_SEARCH_PATHS = "$(inherited)";
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = StikJITHelper/Info.plist;
+                IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+                LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+                PRODUCT_BUNDLE_IDENTIFIER = "$(MAIN_BUNDLE_IDENTIFIER).StikJITHelper";
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SKIP_INSTALL = YES;
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -947,6 +1050,8 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+
+        C10000000000000000000012 /* Build configuration list for PBXNativeTarget "StikJITHelper" */ = {isa = XCConfigurationList; buildConfigurations = (C10000000000000000000013 /* Debug */, C10000000000000000000014 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
