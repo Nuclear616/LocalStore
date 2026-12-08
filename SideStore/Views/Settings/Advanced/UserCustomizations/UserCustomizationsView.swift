@@ -107,6 +107,25 @@ struct UserCustomizationsView: View {
                     }
                     .background(Color.settingsRowBackground)
                     .cornerRadius(14)
+
+                    Toggle(isOn: Binding(
+                        get: { ThemeManager.shared.isLiquidGlassEnabled },
+                        set: { ThemeManager.shared.isLiquidGlassEnabled = $0 }
+                    )) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Liquid Glass")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundColor(.white)
+                            Text("Use translucent, blurred glass-style settings cards")
+                                .font(.system(size: 12, weight: .regular))
+                                .foregroundColor(Color.white.opacity(0.6))
+                        }
+                    }
+                    .tint(Color(uiColor: ThemeManager.shared.primaryColor))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(Color.settingsRowBackground)
+                    .cornerRadius(14)
                 }
 
                 // Section 1: ANISETTE
