@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import AnisetteKit
 import SideSign
 
 public struct AnisetteConfig: Codable, Equatable {
