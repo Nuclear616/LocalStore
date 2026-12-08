@@ -41,7 +41,7 @@ struct StikJITView: View {
                     )
                     .foregroundStyle(StikJITPairingStore.hasPairingFile ? .green : .secondary)
                     Spacer()
-                    SwiftUI.Button(action: { syncPairingFile() }) {
+                    SwiftUI.SwiftUI.Button(action: { syncPairingFile() }) {
                         Text("Sync")
                             .font(Font.subheadline.weight(.semibold))
                     }
@@ -61,7 +61,7 @@ struct StikJITView: View {
                 Toggle("Force JIT script", isOn: $forceScript)
 
                 HStack {
-                    Button {
+                    SwiftUI.Button {
                         prepareDevice()
                     } label: {
                         if isPreparing { ProgressView() } else { Label("Prepare Device", systemImage: "wrench.and.screwdriver") }
@@ -70,11 +70,11 @@ struct StikJITView: View {
 
                     Spacer()
 
-                    Button("Import File") { isImportingPairingFile = true }
+                    SwiftUI.Button("Import File") { isImportingPairingFile = true }
                         .font(.subheadline)
                 }
 
-                Button(role: .destructive) {
+                SwiftUI.Button(role: .destructive) {
                     resetDDI()
                 } label: {
                     Label("Reset Developer Disk Image Cache", systemImage: "arrow.counterclockwise")
@@ -105,7 +105,7 @@ struct StikJITView: View {
                     .padding(.vertical, 18)
                 } else {
                     ForEach(apps) { app in
-                        Button {
+                        SwiftUI.Button {
                             enableJIT(for: app)
                         } label: {
                             HStack(spacing: 12) {
@@ -183,7 +183,7 @@ struct StikJITView: View {
             get: { operationError != nil },
             set: { if !$0 { operationError = nil } }
         )) {
-            Button("OK", role: .cancel) { operationError = nil }
+            SwiftUI.Button("OK", role: .cancel) { operationError = nil }
         } message: {
             Text(operationError ?? "")
         }
@@ -191,7 +191,7 @@ struct StikJITView: View {
             get: { pairingFileError != nil },
             set: { if !$0 { pairingFileError = nil } }
         )) {
-            Button("OK", role: .cancel) { pairingFileError = nil }
+            SwiftUI.Button("OK", role: .cancel) { pairingFileError = nil }
         } message: {
             Text(pairingFileError ?? "")
         }
