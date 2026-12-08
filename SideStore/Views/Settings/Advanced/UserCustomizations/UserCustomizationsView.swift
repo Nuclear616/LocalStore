@@ -37,9 +37,6 @@ struct UserCustomizationsView: View {
     @State private var pendingPreferIPAOngoing: Bool = false
     @State private var showPreferIPAToggleAlert: Bool = false
     @State private var isExportResignedAppEnabled: Bool = UserDefaults.standard.isExportResignedAppEnabled
-    @State private var enableEMPforWireguard: Bool = UserDefaults.standard.enableEMPforWireguard
-    @State private var pendingEMPOption: Bool = false
-    @State private var showEMPRestartConfirmation: Bool = false
     @State private var pendingBackendOption: GatewayBackend? = nil
     @State private var showBackendRestartConfirmation: Bool = false
     @State private var skipNonCopyableFiles: Bool = UserDefaults.standard.skipNonCopyableBackupFiles
@@ -305,9 +302,9 @@ struct UserCustomizationsView: View {
                     .cornerRadius(14)
                 }
 
-                // Section 3: EMPROXY & WIREGUARD
+                // Section 3: WIREGUARD
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("EMPROXY & WIREGUARD")
+                    Text("WIREGUARD")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Color.white.opacity(0.6))
                         .padding(.horizontal, 16)
@@ -338,19 +335,6 @@ struct UserCustomizationsView: View {
                         .padding(.vertical, 10)
                         .frame(minHeight: 50)
                         
-                        divider
-                        
-                        toggleRow(
-                            title: "EMProxy (WireGuard) Server",
-                            subtitle: "Restart required to apply changes",
-                            isOn: Binding(
-                                get: { enableEMPforWireguard },
-                                set: { newValue in
-                                    pendingEMPOption = newValue
-                                    showEMPRestartConfirmation = true
-                                }
-                            )
-                        )
                     }
                     .background(Color.settingsRowBackground)
                     .cornerRadius(14)
@@ -476,16 +460,6 @@ struct UserCustomizationsView: View {
             }
         } message: {
             Text("Changing Anisette config will invalidate your current provisioned Anisette data and you will be signed out.\n\nThis action will require a restart, do you want to proceed?")
-        }
-        .alert("Restart Required", isPresented: $showEMPRestartConfirmation) {
-            SwiftUI.Button("Restart Now", role: .destructive) {
-                enableEMPforWireguard = pendingEMPOption
-                UserDefaults.standard.enableEMPforWireguard = pendingEMPOption
-                exit(0)
-            }
-            SwiftUI.Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Changing the EMProxy setting requires restarting LocalStore. If canceled, changes will not be saved.")
         }
         .alert("Restart Required", isPresented: $showBackendRestartConfirmation) {
             SwiftUI.Button("Restart Now", role: .destructive) {
