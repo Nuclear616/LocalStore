@@ -102,45 +102,49 @@ struct StikJITView: View {
                     .padding(.vertical, 18)
                 } else {
                     ForEach(apps) { app in
-                        HStack(spacing: 12) {
-                            Group {
-                                if let icon = app.icon {
-                                    Image(uiImage: icon).resizable().scaledToFit()
-                                } else {
-                                    Image(systemName: "app.fill").resizable().scaledToFit().padding(8)
+                        Button {
+                            enableJIT(for: app)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Group {
+                                    if let icon = app.icon {
+                                        Image(uiImage: icon).resizable().scaledToFit()
+                                    } else {
+                                        Image(systemName: "app.fill").resizable().scaledToFit().padding(8)
+                                    }
                                 }
-                            }
-                            .frame(width: 42, height: 42)
-                            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .frame(width: 42, height: 42)
+                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
 
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(app.name).font(.body.weight(.semibold))
-                                Text(app.bundleIdentifier)
-                                    .font(.caption2.monospaced())
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                Text(app.processID == nil ? "Not running · open app first" : "\(app.script).js · PID \(app.processID!)")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(app.name).font(.body.weight(.semibold))
+                                    Text(app.bundleIdentifier)
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                    Text(app.processID == nil ? "Not running · open app first" : "\(app.script).js · PID \(app.processID!)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
 
-                            Spacer(minLength: 6)
+                                Spacer(minLength: 6)
 
-                            Button {
-                                enableJIT(for: app)
-                            } label: {
                                 if busyBundleID == app.id {
                                     ProgressView()
                                 } else {
                                     Text("Enable JIT")
                                         .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .background(Color(red: 0.95, green: 0.05, blue: 0.16), in: Capsule())
                                 }
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Color(red: 0.95, green: 0.05, blue: 0.16))
-                            .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || app.processID == nil)
+                            .padding(.vertical, 3)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 3)
+                        .buttonStyle(.plain)
+                        .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || app.processID == nil || StikJITHelperClient.unavailableReason != nil)
                     }
                 }
             } header: {
