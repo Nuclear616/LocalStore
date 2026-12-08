@@ -10,6 +10,87 @@ import Foundation
 import SideSign
 
 enum AnisetteProvider {
+    private static let automaticRecoveryKey = "LocalStore.Anisette.automaticRecoveryApplied"
+
+    /// Applies the community-reported recovery sequence once after upgrading:
+    /// remote Anisette, persisted interactive/raw overrides, fresh ADI state,
+    /// and the SideStore (New) server.
+    private static func applyAutomaticRecoveryIfNeeded() async {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: automaticRecoveryKey) else { return }
+
+        // Set the guard before awaiting so concurrent signing requests cannot
+        // run the destructive provisioning reset more than once.
+        defaults.set(true, forKey: automaticRecoveryKey)
+        defaults.useOnDeviceAnisette = false
+
+        let configManager = AnisetteConfigManager.shared
+        let existingConfig = await configManager.loadConfig()
+        // saveConfig writes both the JSON file and the UserDefaults overrides;
+        // both Anisette Client Configuration views read this same persisted model.
+        await configManager.saveConfig(existingConfig)
+
+        configManager.anisetteAdiBlob = nil
+        SideSign.AnisetteDataManager.shared.clearCache()
+        await AnisetteServersManager.shared.selectRecoveryServer()
+        await fetchAndPersistRemoteOverrides()
+
+        debugLog("[AnisetteProvider] Applied one-time LocalStore Anisette recovery: on-device mode disabled, remote server overrides fetched and persisted for both configuration views, stale ADI provisioning cleared, and SideStore (New) selected.")
+    }
+
+    /// Mirrors the UI's "Fetch" + "Save as Overrides" actions automatically.
+    /// AnisetteConfigManager persists the resulting model to both JSON and
+    /// UserDefaults, so Interactive and Raw JSON configuration stay in sync.
+    private static func fetchAndPersistRemoteOverrides() async {
+        guard let serverURL = URL(string: AppConstants.Anisette.Servers.defaultServerURL) else { return }
+
+        let endpoint = serverURL.appendingPathComponent("v3").appendingPathComponent("client_info")
+        var request = URLRequest(url: endpoint)
+        request.timeoutInterval = 10
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200...299).contains(httpResponse.statusCode),
+                  let headers = try JSONSerialization.jsonObject(with: data) as? [String: String] else {
+                throw NSError(
+                    domain: "LocalStore.AnisetteRecovery",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "SideStore (New) returned an invalid client configuration response."]
+                )
+            }
+
+            let manager = AnisetteConfigManager.shared
+            await manager.saveServerHeaders(headers)
+
+            var config = await manager.loadConfig()
+            func value(_ keys: [String]) -> String? {
+                for key in keys {
+                    if let candidate = headers[key], !candidate.isEmpty {
+                        return candidate
+                    }
+                }
+                return nil
+            }
+
+            if let v = value(["client_info", "clientInfo", "X-Mme-Client-Info"]) { config.clientInfo = v }
+            if let v = value(["user_agent", "userAgent", "User-Agent"]) { config.userAgent = v }
+            if let v = value(["custom_device_id", "customDeviceID", "X-Mme-Device-Id", "deviceUniqueIdentifier"]) { config.customDeviceID = v }
+            if let v = value(["custom_local_user_id", "customLocalUserID", "X-Apple-I-MD-LU", "localUserID"]) { config.customLocalUserID = v }
+            if let v = value(["custom_locale", "customLocale", "X-Apple-Locale", "locale"]) { config.customLocale = v }
+            if let v = value(["custom_time_zone", "customTimeZone", "X-Apple-I-TimeZone", "timeZone"]) { config.customTimeZone = v }
+            if let v = value(["custom_serial_number", "customSerialNumber", "X-Apple-I-SRL-NO", "serialNumber"]) { config.customSerialNumber = v }
+            if let v = value(["custom_routing_info", "customRoutingInfo", "X-Apple-I-MD-RINFO", "routingInfo"]) { config.customRoutingInfo = v }
+            if let v = value(["custom_xcode_version", "customXcodeVersion", "X-Xcode-Version", "xcodeVersion"]) { config.customXcodeVersion = v }
+
+            await manager.saveConfig(config)
+            debugLog("[AnisetteProvider] Fetched SideStore (New) client configuration and saved its overrides to both persistent configuration stores.")
+        } catch {
+            debugLog("[AnisetteProvider] Could not fetch SideStore (New) client overrides during automatic recovery; keeping the existing saved configuration. \(error.localizedDescription)")
+        }
+    }
+
     private static func isApplePTMTKUnauthorized(_ error: Error) -> Bool {
         var currentError: NSError? = error as NSError
         var inspected = 0
@@ -34,6 +115,8 @@ enum AnisetteProvider {
     }
 
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
+        await applyAutomaticRecoveryIfNeeded()
+
         if UserDefaults.standard.useOnDeviceAnisette {
             debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
             do {
@@ -58,7 +141,7 @@ enum AnisetteProvider {
                 }
             }
         } else {
-            debugLog("[AnisetteProvider] Fetching anisette via the preferred remote Windows ADI server...")
+            debugLog("[AnisetteProvider] Fetching anisette via the selected remote SideStore (New) server...")
             return try await fetchRemote(handler: handler, forcePreferredServer: true)
         }
     }
@@ -70,7 +153,7 @@ enum AnisetteProvider {
         serverUrlStrings.insert(preferredServer, at: 0)
         if forcePreferredServer {
             UserDefaults.standard.menuAnisetteURL = preferredServer
-            debugLog("[AnisetteProvider] Forcing the configured Windows ADI server after on-device PTM/TK authorization failed.")
+            debugLog("[AnisetteProvider] Forcing the configured SideStore (New) server after on-device PTM/TK authorization failed.")
         }
 
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
