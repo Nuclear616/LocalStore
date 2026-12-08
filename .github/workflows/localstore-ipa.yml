@@ -109,12 +109,12 @@ jobs:
       - name: Verify IPA and StikJIT helper
         run: |
           set -euo pipefail
-          test -s SideStore.ipa
-          unzip -t SideStore.ipa
+          test -s LocalStore.ipa
+          unzip -t LocalStore.ipa
           verify_dir="$(mktemp -d)"
           trap 'rm -rf "$verify_dir"' EXIT
-          unzip -q SideStore.ipa -d "$verify_dir"
-          app="$verify_dir/Payload/SideStore.app"
+          unzip -q LocalStore.ipa -d "$verify_dir"
+          app="$verify_dir/Payload/LocalStore.app"
           helper="$app/PlugIns/StikJITHelper.appex"
           test -x "$helper/StikJITHelper"
           test -f "$helper/Frameworks/StikJIT.framework/StikJIT"
@@ -126,7 +126,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LocalStore-${{ github.run_number }}-${{ github.sha }}
-          path: SideStore.ipa
+          path: LocalStore.ipa
           if-no-files-found: error
           retention-days: 14
 
@@ -174,6 +174,6 @@ jobs:
           name: LocalStore-build-diagnostics-${{ github.run_number }}
           path: |
             build/logs/
-            SideStore.dSYMs.zip
+            LocalStore.dSYMs.zip
           if-no-files-found: ignore
           retention-days: 7
