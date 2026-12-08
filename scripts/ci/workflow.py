@@ -183,6 +183,9 @@ def resolve_package_dependencies(max_attempts=3):
     raise SystemExit("Swift package resolution failed after retries; see package-resolution.log")
 
 
+def failsafe_enabled():
+    return getenv("FAILSAFE_MODE", "false").strip().lower() in ("1", "true", "yes", "on")
+
 def build():
     run("mkdir -p build/logs")
     resolve_package_dependencies()
@@ -200,7 +203,18 @@ def build():
     )
     run("set -o pipefail && make fakesign 2>&1 | tee -a build/logs/build.log")
     run("set -o pipefail && make ipa 2>&1 | tee -a build/logs/build.log")
-    run("test -d SideStore.xcarchive/dSYMs && zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
+    dsym_dir = ROOT / "SideStore.xcarchive/dSYMs"
+    if dsym_dir.is_dir():
+        run("zip -r -0 ./SideStore.dSYMs.zip ./SideStore.xcarchive/dSYMs")
+    elif failsafe_enabled():
+        print(
+            "FAILSAFE: dSYM bundle is missing; skipping this optional debug-symbol item. "
+            "The IPA has already been packaged.",
+            flush=True,
+            file=sys.stderr,
+        )
+    else:
+        raise SystemExit("dSYM bundle is missing; enable Failsafe mode to skip optional symbols")
 
 # ----------------------------------------------------------
 # TESTS BUILD
