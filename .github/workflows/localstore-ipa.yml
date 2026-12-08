@@ -19,7 +19,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: localstore-ipa-${{ github.ref }}-${{ github.sha }}
+  # One active LocalStore IPA build at a time across all branches and dispatches.
+  # Starting a newer run cancels any older in-progress run in this workflow.
+  group: localstore-ipa-build
   cancel-in-progress: true
 
 jobs:
