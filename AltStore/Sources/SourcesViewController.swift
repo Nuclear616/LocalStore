@@ -136,7 +136,7 @@ final class SourcesViewController: UICollectionViewController
     }
 }
 
-private extension SourcesViewController
+extension SourcesViewController
 {
     /// Removes only the old auto-added SideStore community feed once.
     /// Other SideStore-compatible repositories remain user-addable and are
@@ -159,11 +159,14 @@ private extension SourcesViewController
                 }
                 UserDefaults.standard.set(true, forKey: migrationKey)
             } catch {
-                debugLog("[SourcesViewController] Could not remove the legacy default source: \(error)")
+                debugLog("[SourcesViewController] Could not remove the legacy default source: \\(error)")
             }
         }
     }
+}
 
+private extension SourcesViewController
+{
     func makeLayout() -> UICollectionViewCompositionalLayout
     {
         var configuration = UICollectionLayoutListConfiguration(appearance: .grouped)
