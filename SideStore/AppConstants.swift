@@ -37,8 +37,8 @@ public enum AppConstants {
     
     public enum Sources {
         public static let fetchTimeout: TimeInterval  = 3.0
-        public static let defaultSourcesURL           = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/default-sources.json")!
-        public static let sideStoreCommunitySourceURL = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/localstore-source.json")!
+        public static let defaultSourcesURL           = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/default-sources.json")!
+        public static let sideStoreCommunitySourceURL = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/localstore-source.json")!
         public static let sideStoreFallbackIconURL    = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/1024.png")!
         public static let sideStoreWebsite            = URL(string: "https://github.com/nuclearcorez/LocalStore")!
     }
