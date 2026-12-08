@@ -58,6 +58,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>localstore</string>
+				<string>localstore-com.nuclearcorez.localstore</string>
 				<string>sidestore</string>
 			</array>
 		</dict>
