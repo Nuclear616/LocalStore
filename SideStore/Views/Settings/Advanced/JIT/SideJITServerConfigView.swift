@@ -417,7 +417,7 @@ struct SideJITServerConfigView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Text("When SideStore triggers JIT, SideJITServer sends the debug attach signal and enables Just-In-Time execution instantly.")
+                Text("When LocalStore triggers JIT, SideJITServer sends the debug attach signal and enables Just-In-Time execution instantly.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
