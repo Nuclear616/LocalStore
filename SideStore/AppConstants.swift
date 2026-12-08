@@ -30,10 +30,10 @@ public enum AppConstants {
     
     public enum Sources {
         public static let fetchTimeout: TimeInterval  = 3.0
-        public static let defaultSourcesURL           = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/default-sources.json")!
-        public static let sideStoreCommunitySourceURL = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/feature/localstore-sources-pairing/localstore-source.json")!
-        public static let sideStoreFallbackIconURL    = URL(string: "https://raw.githubusercontent.com/nuclearcorez/LocalStore/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/1024.png")!
-        public static let sideStoreWebsite            = URL(string: "https://github.com/nuclearcorez/LocalStore")!
+        public static let defaultSourcesURL           = URL(string: "https://raw.githubusercontent.com/Nuclear616/LocalStore/feature/localstore-sources-pairing/default-sources.json")!
+        public static let sideStoreCommunitySourceURL = URL(string: "https://raw.githubusercontent.com/Nuclear616/LocalStore/feature/localstore-sources-pairing/localstore-source.json")!
+        public static let sideStoreFallbackIconURL    = URL(string: "https://raw.githubusercontent.com/Nuclear616/LocalStore/main/AltStore/Resources/Icons.xcassets/AppIcon.appiconset/1024.png")!
+        public static let sideStoreWebsite            = URL(string: "https://github.com/Nuclear616/LocalStore")!
     }
     
     public enum Bonjour {
@@ -131,8 +131,8 @@ public enum AppConstants {
         // Upstream technical documentation remains linked for shared protocols.
         public static let pairingDocumentation      = URL(string: "https://docs.sidestore.io/docs/advanced/pairing-file")!
         public static let errorCodesDocumentation   = URL(string: "https://docs.sidestore.io/docs/troubleshooting/error-codes")!
-        public static let localStoreGitHub           = URL(string: "https://github.com/nuclearcorez/LocalStore")!
-        public static let localStoreIssues           = URL(string: "https://github.com/nuclearcorez/LocalStore/issues")!
+        public static let localStoreGitHub           = URL(string: "https://github.com/Nuclear616/LocalStore")!
+        public static let localStoreIssues           = URL(string: "https://github.com/Nuclear616/LocalStore/issues")!
     }
 
     public enum Minimuxer {
