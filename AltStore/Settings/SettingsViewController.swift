@@ -1290,7 +1290,6 @@ extension SettingsViewController
 
                 #if !os(tvOS)
                 let appearance = ThemeManager.shared.navigationBarAppearance()
-                appearance.configureWithDefaultBackground()   // gives solid background
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
                 #endif
