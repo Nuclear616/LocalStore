@@ -1,111 +1,136 @@
-# Contributing to SideStore
+# Contributing to LocalStore
 
-Thank you for your interest in contributing to SideStore! SideStore is a community driven project, and it's made possible by people like you.
+Thank you for your interest in contributing to LocalStore! LocalStore is a community-driven project focused on bringing the essential tools and functionality for iOS app sideloading together in one app. Contributions help improve its reliability, usability, compatibility, and documentation.
 
-By contributing to this Project (SideStore), you agree to the Developer's Certificate of Origin found in [CERTIFICATE-OF-ORIGIN.md](CERTIFICATE-OF-ORIGIN.md). Any contributions to this project after the addition of the Developer's Certificate of Origin are subject to its policy.
+By contributing to this project, you agree to the Developer's Certificate of Origin in [CERTIFICATE-OF-ORIGIN.md](CERTIFICATE-OF-ORIGIN.md). Contributions are subject to that policy.
 
-There are many ways to contribute to SideStore, so if you aren't a developer, there are still many other ways you can help out:
+## Ways to contribute
 
--   [Writing documentation](https://github.com/SideStore/SideStore-Docs)
--   [Submitting detailed bug reports and suggesting new features](https://github.com/SideStore/SideStore/issues/new/choose)
--   Helping out with support
-    -   [Discord](https://discord.gg/sidestore-949183273383395328)
-    -   [GitHub Discussions](https://github.com/SideStore/SideStore/discussions)
+There are many ways to help, even if you are not a developer:
 
-However, this guide will focus on the development side of things. For now, we will only have setup information here, but you can [join our Discord](https://discord.gg/RgpFBX3Q3k) if you need help
-after setup.
+- Write or improve documentation.
+- Submit detailed bug reports and feature suggestions through [LocalStore Issues](https://github.com/Nuclear616/LocalStore/issues).
+- Help test builds and report device or iOS-version compatibility issues.
+- Help other users with setup and troubleshooting.
+- Contribute code, reviews, and fixes through pull requests.
 
-## Requirements
+LocalStore builds on the work of SideStore, AltStore, and other open-source projects. Please preserve applicable license notices, attribution, and upstream compatibility when contributing.
+
+## Development requirements
 
 This guide assumes you:
 
--   are on a Mac
--   have Xcode installed
--   have basic command line knowledge (know how to run commands, cd into a directory)
--   have basic Git knowledge ([GitHub Desktop](https://desktop.github.com) is a great tool for beginners, and greatly simplifies working with Git)
--   have basic Swift/iOS development knowledge
+- Are using a Mac.
+- Have Xcode installed.
+- Have basic command-line knowledge (running commands and navigating directories).
+- Have basic Git knowledge. [GitHub Desktop](https://desktop.github.com) can simplify common Git tasks.
+- Have basic Swift and iOS development knowledge.
 
 ## Setup
 
-1. Fork the SideStore repo on GitHub.
-2. Clone the fork: `git clone https://github.com/<your github username>/SideStore.git --recurse-submodules`
+1. Fork the [LocalStore repository](https://github.com/Nuclear616/LocalStore) on GitHub.
+2. Clone your fork, including its submodules:
 
-    If you are using GitHub Desktop, refer to
-    [this guide](https://docs.github.com/en/desktop/contributing-and-collaborating-using-github-desktop/adding-and-cloning-repositories/cloning-and-forking-repositories-from-github-desktop).
+   `git clone https://github.com/<your-github-username>/LocalStore.git --recurse-submodules`
 
-3. Copy `CodeSigning.xcconfig.sample` to `CodeSigning.xcconfig` and fill in the values.
-4. **(Development only)** Change the value for `ALTDeviceID` in the Info.plist to your device's UDID. Normally, SideServer embeds the device's UDID in SideStore's Info.plist during installation. When
-   running through Xcode you'll need to set the value yourself or else SideStore won't resign (or even install) apps for the proper device. You can achieve this by changing a few things to be able to
-   build and use SideStore.
-5. Finally, open `AltStore.xcodeproj` in Xcode.
+   If you use GitHub Desktop, see [GitHub's cloning and forking guide](https://docs.github.com/en/desktop/contributing-and-collaborating-using-github-desktop/adding-and-cloning-repositories-from-github-desktop).
 
-Next, make and test your changes. Then, commit and push your changes using git and make a pull request.
+3. Copy `CodeSigning.xcconfig.sample` to `CodeSigning.xcconfig` and fill in the values required for your development setup.
+4. **Development only:** Set `ALTDeviceID` in the relevant Info.plist to your device's UDID when running directly through Xcode. The normal installation flow may populate this value for you; a local development build may require it to be set manually for app resigning and installation to work correctly.
+5. Open `AltStore.xcodeproj` in Xcode. The project file and some internal target or directory names retain upstream naming, so do not rename those paths without updating the build configuration and scripts that reference them.
 
-## Prebuilt binary information
+Make and test your changes, then commit and push them to your fork and open a pull request against LocalStore.
 
-minimuxer and em_proxy use prebuilt static library binaries built by GitHub Actions to speed up builds and remove the need for Rust to be installed when working on SideStore.
-[`SideStore/fetch-prebuilt.sh`](./SideStore/fetch-prebuilt.sh) will be run before each build by Xcode, and it will check if the downloaded binaries are up-to-date once every 6 hours. If you want
-to force it to check for new binaries, run `bash ./SideStore/fetch-prebuilt.sh force`.
+## Prebuilt binaries
+
+The upstream `minimuxer` and `em_proxy` components use prebuilt static-library binaries produced by GitHub Actions. This can speed up local builds and may avoid requiring Rust for routine app development.
+
+The repository's `SideStore/fetch-prebuilt.sh` script checks whether downloaded binaries are current. It is run as part of the Xcode build process and checks for updates periodically. To force an update check, run:
+
+```sh
+bash ./SideStore/fetch-prebuilt.sh force
+```
+
+These paths and component names are retained from the upstream codebase.
 
 ## Building with Xcode
 
-Install cocoapods if required using: `brew install cocoapods`  
-Now using commandline on the repository workspace root, perform Pod-Install using: `pod install` command to install the cocoapod dependencies.  
-After this you can do regular builds within Xcode.
+Install CocoaPods if it is required by your environment:
+
+```sh
+brew install cocoapods
+pod install
+```
+
+Run `pod install` from the repository root, then build the project in Xcode as usual.
 
 ## Building an IPA for distribution
 
-Install cocoapods if required using: `brew install cocoapods`  
-Now using commandline on the repository workspace root, perform Pod-Install using: `pod install` command to install the cocoapod dependencies.  
-
-You can then use the Makefile command: `make build fakesign ipa` in the root directory.  
-By default the config for build is: `Release`  
-For debug builds: `export BUILD_CONFIG=Debug;make build fakesign ipa` in the root directory.  
-For alpha/beta builds: `export IS_ALPHA=1;` or `export IS_BETA=1;` before invoking the build command.  
-This will create SideStore.ipa.
+Install dependencies and generate the CocoaPods workspace if needed:
 
 ```sh
-Examples: 
-
-    # cocoapods
-    brew install cocoapods
-    # perform installation of the pods
-    pod install
-
-    # alpha release build
-    export IS_ALPHA=1;make build fakesign ipa
-    # alpha debug build
-    export IS_ALPHA=1;export BUILD_CONFIG=Debug;make build fakesign ipa
-
-    # beta release build
-    export IS_BETA=1;make build fakesign ipa
-    # beta debug build
-    export IS_BETA=1;export BUILD_CONFIG=Debug;make build fakesign ipa
-
-    # stable release build
-    make build fakesign ipa
-    # stable debug build
-    export BUILD_CONFIG=Debug;make build fakesign ipa
+brew install cocoapods
+pod install
 ```
-By default sidestore will build for its default bundleIdentifier `com.SideStore.SideStore` but if you need to set a custom bundleID for commandline builds, once can do so by exporting `BUNDLE_ID_SUFFIX` env var  
+
+The repository's Makefile currently provides the following IPA build commands:
+
 ```sh
-    # stable release build
-    export BUNDLE_ID_SUFFIX=XYZ0123456;make build fakesign ipa
-    # stable debug build
-    export BUNDLE_ID_SUFFIX=XYZ0123456;export BUILD_CONFIG=Debug;make build fakesign ipa
-```
-NOTE: When building from XCode, the `BUNDLE_ID_SUFFIX` is set by default with the value of `DEVELOPMENT_TEAM`  
-  
-This can be customized by setting/removing the BUNDLE_ID_SUFFIX in overriding CodeSigning.xcconfig created from CodeSigning.xcconfig.sample  
-  
-    
+# Stable release
+make build fakesign ipa
 
-> **Warning**
+# Stable debug
+export BUILD_CONFIG=Debug
+make build fakesign ipa
+
+# Alpha release
+export IS_ALPHA=1
+make build fakesign ipa
+
+# Alpha debug
+export IS_ALPHA=1
+export BUILD_CONFIG=Debug
+make build fakesign ipa
+
+# Beta release
+export IS_BETA=1
+make build fakesign ipa
+
+# Beta debug
+export IS_BETA=1
+export BUILD_CONFIG=Debug
+make build fakesign ipa
+```
+
+The default build configuration is `Release`. The current packaging scripts produce an IPA named `SideStore.ipa`; this is an internal upstream-derived artifact name and does not change the LocalStore branding shown in the app.
+
+### Bundle identifier
+
+The default bundle identifier remains the upstream `com.SideStore.SideStore` for compatibility with the current project configuration. For command-line builds, the `BUNDLE_ID_SUFFIX` environment variable can be used to add a suffix:
+
+```sh
+export BUNDLE_ID_SUFFIX=XYZ0123456
+make build fakesign ipa
+```
+
+For a debug build:
+
+```sh
+export BUNDLE_ID_SUFFIX=XYZ0123456
+export BUILD_CONFIG=Debug
+make build fakesign ipa
+```
+
+When building through Xcode, `BUNDLE_ID_SUFFIX` is set by default using `DEVELOPMENT_TEAM`. You can customize or remove it by overriding the setting in your local `CodeSigning.xcconfig`, based on `CodeSigning.xcconfig.sample`.
+
+> **Build privacy warning**
 >
-> The binary created will contain paths to Xcode's DerivedData, and if you built minimuxer on your machine, paths to $HOME/.cargo. This will include your username. If you want to keep your user's
-> username private, you might want to get GitHub Actions to build the IPA instead.
-> 
+> Locally built binaries may contain paths from Xcode's DerivedData directory and, if you built minimuxer on your machine, paths under `$HOME/.cargo`. Those paths can include your local username. If you want to avoid including local machine paths, consider using the repository's GitHub Actions build instead.
 
-## Developing minimuxer alongside SideStore
+## Developing minimuxer
 
-Please see [minimuxer's README](https://github.com/SideStore/minimuxer) for development instructions.
+For instructions on developing minimuxer itself, see the [minimuxer README](https://github.com/jkcoxson/minimuxer).
+
+## Upstream references
+
+LocalStore incorporates and adapts upstream SideStore and AltStore code and supporting projects. When changing upstream-derived functionality, consult the relevant upstream documentation and preserve their license and attribution requirements.
