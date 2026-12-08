@@ -47,7 +47,7 @@ jobs:
           path: |
             build/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: localstore-xcode-26.3-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift') }}
+          key: localstore-xcode-27.1-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift') }}
 
       - name: Install build tools
         run: |
@@ -57,7 +57,21 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1.6.0
         with:
-          xcode-version: "26.3"
+          xcode-version: "27.1"
+
+      - name: Download StikJIT XCFramework
+        run: |
+          set -euo pipefail
+          mkdir -p Vendor /tmp/stikjit-release
+          curl --fail --location --retry 3 \
+            https://github.com/StikDebug/StikJIT/releases/download/2.0.1/StikJIT.xcframework.zip \
+            --output /tmp/StikJIT.xcframework.zip
+          echo "c376687326a785f5ed1da8caca08adc709b56919019dd751bca059b92b175d95  /tmp/StikJIT.xcframework.zip" | shasum -a 256 --check
+          unzip -q /tmp/StikJIT.xcframework.zip -d /tmp/stikjit-release
+          test -d /tmp/stikjit-release/StikJIT.xcframework
+          rm -rf Vendor/StikJIT.xcframework
+          mv /tmp/stikjit-release/StikJIT.xcframework Vendor/StikJIT.xcframework
+          echo "Verified StikJIT 2.0.1 XCFramework."
 
       - name: Render canonical LocalStore app icon
         run: |
