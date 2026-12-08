@@ -73,6 +73,14 @@ jobs:
           mv /tmp/stikjit-release/StikJIT.xcframework Vendor/StikJIT.xcframework
           echo "Verified StikJIT 2.0.1 XCFramework."
 
+      - name: Add StikJIT helper extension to the Xcode project
+        run: |
+          set -euo pipefail
+          gem install xcodeproj --no-document
+          ruby scripts/ci/integrate_stikjit_project.rb
+          plutil -lint AltStore.xcodeproj/project.pbxproj
+          xcodebuild -list -project AltStore.xcodeproj
+
       - name: Render canonical LocalStore app icon
         run: |
           if ! pkg-config --exists cairo; then brew install cairo; fi
