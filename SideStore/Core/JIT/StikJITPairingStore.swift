@@ -66,6 +66,21 @@ enum StikJITPairingStore {
             throw PairingFileError.invalidFormat
         }
 
+        // Keep only the four RemotePairing fields. SideStore may also retain
+        // classic Lockdown keys in a combined plist; StikJIT's RPPairing parser
+        // must receive a pure RemotePairing record.
+        let remotePairing: [String: Any] = [
+            "public_key": publicKey,
+            "private_key": privateKey,
+            "identifier": identifier,
+            "alt_irk": altIRK
+        ]
+        let sanitizedData = try PropertyListSerialization.data(
+            fromPropertyList: remotePairing,
+            format: .xml,
+            options: 0
+        )
+
         try FileManager.default.createDirectory(
             at: directoryURL,
             withIntermediateDirectories: true
@@ -74,7 +89,7 @@ enum StikJITPairingStore {
         // Atomic replacement prevents a failed import from corrupting an
         // existing pairing record. Complete file protection limits access
         // while the device is locked.
-        try data.write(
+        try sanitizedData.write(
             to: pairingFileURL,
             options: [.atomic, .completeFileProtectionUnlessOpen]
         )
