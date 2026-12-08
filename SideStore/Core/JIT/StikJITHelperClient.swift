@@ -64,7 +64,7 @@ enum StikJITHelperClient {
         let factory = unsafeBitCast(extensionClass as AnyObject, to: NSExtensionClassShim.self)
         let extensionObject: AnyObject
         do {
-            extensionObject = try factory.extension(withIdentifier: identifier)
+            extensionObject = try factory.`extension`(withIdentifier: identifier)
         } catch {
             completion(.failure(error))
             return
@@ -91,7 +91,7 @@ enum StikJITHelperClient {
 
 @objc private protocol NSExtensionClassShim {
     @objc(extensionWithIdentifier:error:)
-    func extension(withIdentifier identifier: String) throws -> AnyObject
+    func `extension`(withIdentifier identifier: String) throws -> AnyObject
 }
 
 @objc private protocol NSExtensionShim {
