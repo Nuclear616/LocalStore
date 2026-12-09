@@ -42,8 +42,38 @@ final class BuiltInTunnelManager: ObservableObject {
     private var tunnelManager: NETunnelProviderManager?
     private var statusObserver: NSObjectProtocol?
 
-    private let interfaceAddress = "10.7.1.1/32"
-    private let peerAddress = "10.7.0.1/32"
+    private let interfaceKey = "LocalStore.TunnelIfaceIP"
+    private let peerKey = "LocalStore.TunnelPeerIP"
+
+    @Published private(set) var interfaceAddress: String =
+        UserDefaults.standard.string(forKey: "LocalStore.TunnelIfaceIP") ?? "10.7.1.1/32"
+    @Published private(set) var peerAddress: String =
+        UserDefaults.standard.string(forKey: "LocalStore.TunnelPeerIP") ?? "10.7.0.1/32"
+
+    func updateConnectionConfiguration(interfaceAddress: String, peerAddress: String) {
+        let interface = interfaceAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        let peer = peerAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.isValidIPv4CIDR(interface), Self.isValidIPv4CIDR(peer) else {
+            errorMessage = "Enter valid IPv4 CIDR values, such as 10.7.1.1/32 and 10.7.0.1/32."
+            return
+        }
+        guard interface.split(separator: "/").first != peer.split(separator: "/").first else {
+            errorMessage = "The tunnel interface and device peer must use different IP addresses."
+            return
+        }
+        self.interfaceAddress = interface
+        self.peerAddress = peer
+        UserDefaults.standard.set(interface, forKey: interfaceKey)
+        UserDefaults.standard.set(peer, forKey: peerKey)
+        errorMessage = nil
+    }
+
+    private static func isValidIPv4CIDR(_ value: String) -> Bool {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let prefix = Int(parts[1]), (0...32).contains(prefix) else { return false }
+        let octets = parts[0].split(separator: ".", omittingEmptySubsequences: false)
+        return octets.count == 4 && octets.allSatisfy { UInt8($0) != nil }
+    }
 
     private init() {
         statusObserver = NotificationCenter.default.addObserver(
