@@ -37,6 +37,19 @@ if api_addition not in api:
         fail("Could not find DeviceGatewayAPI.debugApp declaration.")
     api = api.replace(api_marker, api_addition + api_marker, 1)
 
+api_extension_marker = "public extension DeviceGatewayAPI {\\n"
+api_default_extension = """public extension DeviceGatewayAPI {
+    func launchApp(bundleId: String) async throws -> UInt32 {
+        throw DeviceGatewayError(.unsupportedOperation,
+                                 reason: "launchApp(bundleId:) is only available through the IDevice Remote Pairing gateway.")
+    }
+
+"""
+if api_default_extension not in api:
+    if api_extension_marker not in api:
+        fail("Could not find DeviceGatewayAPI default extension.")
+    api = api.replace(api_extension_marker, api_default_extension, 1)
+
 public_marker = """    public func debugApp(appId: String) async throws {
         try await withFFIDispatch {
             try self.syncDebugApp(appId: appId)
