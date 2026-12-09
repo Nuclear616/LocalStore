@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import NetworkExtension
+import UIKit
 
 enum LocalStoreTunnelBackend: String, CaseIterable, Identifiable {
     case builtIn
@@ -21,9 +22,6 @@ enum LocalStoreTunnelBackend: String, CaseIterable, Identifiable {
             let appIdentifier = Bundle.main.bundleIdentifier ?? "com.nuclearcorez.SideStore"
             return "\(appIdentifier).BuiltInTunnelProvider"
         case .localDevVPN:
-            // Verified from LocalDevVPN's Build.xcconfig:
-            // PRODUCT_BUNDLE_IDENTIFIER = com.jkcoxson.LocalDevVPN
-            // TUNNEL_BUNDLE_IDENTIFIER = $(PRODUCT_BUNDLE_IDENTIFIER).TunnelProv
             return "com.jkcoxson.LocalDevVPN.TunnelProv"
         }
     }
@@ -36,19 +34,28 @@ final class BuiltInTunnelManager: ObservableObject {
     @Published private(set) var status: NEVPNStatus = .disconnected
     @Published private(set) var isBusy = false
     @Published var errorMessage: String?
+    @Published private(set) var localDevVPNFeedback: String?
     @Published private(set) var backend: LocalStoreTunnelBackend =
         LocalStoreTunnelBackend(rawValue: UserDefaults.standard.string(forKey: "LocalStore.TunnelBackend") ?? "") ?? .builtIn
 
     private var tunnelManager: NETunnelProviderManager?
     private var statusObserver: NSObjectProtocol?
+    private var localDevVPNRequestToken: UUID?
+    private var pendingLocalDevVPNCommand: LocalDevVPNCommand?
 
     private let interfaceKey = "LocalStore.TunnelIfaceIP"
     private let peerKey = "LocalStore.TunnelPeerIP"
+    private let localDevVPNCallbackScheme = "localstore-vpn"
 
     @Published private(set) var interfaceAddress: String =
         UserDefaults.standard.string(forKey: "LocalStore.TunnelIfaceIP") ?? "10.7.1.1/32"
     @Published private(set) var peerAddress: String =
         UserDefaults.standard.string(forKey: "LocalStore.TunnelPeerIP") ?? "10.7.0.1/32"
+
+    private enum LocalDevVPNCommand {
+        case enable
+        case disable
+    }
 
     func updateConnectionConfiguration(interfaceAddress: String, peerAddress: String) {
         let interface = interfaceAddress.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,9 +112,12 @@ final class BuiltInTunnelManager: ObservableObject {
     var isConnected: Bool { status == .connected }
 
     var statusTitle: String {
+        if backend == .localDevVPN, let localDevVPNFeedback {
+            return localDevVPNFeedback
+        }
         switch status {
         case .invalid: return "Not configured"
-        case .disconnected: return backend == .localDevVPN ? "Use LocalDevVPN app" : "Disconnected"
+        case .disconnected: return backend == .localDevVPN ? "Not connected (external app)" : "Disconnected"
         case .connecting: return "Connecting…"
         case .connected: return "Connected"
         case .reasserting: return "Reconnecting…"
@@ -122,13 +132,14 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func selectBackend(_ newBackend: LocalStoreTunnelBackend) async {
         guard backend != newBackend else { return }
-        guard status != .connected && status != .connecting && status != .reasserting && status != .disconnecting else {
-            errorMessage = "Disconnect the active tunnel before switching providers."
+        guard !isBusy && status != .connected && status != .connecting && status != .reasserting && status != .disconnecting else {
+            errorMessage = "Wait for the current connection action to finish before switching providers."
             return
         }
         backend = newBackend
         UserDefaults.standard.set(newBackend.rawValue, forKey: "LocalStore.TunnelBackend")
         errorMessage = nil
+        localDevVPNFeedback = nil
         await refresh()
     }
 
@@ -139,10 +150,9 @@ final class BuiltInTunnelManager: ObservableObject {
             return
         }
         if backend == .localDevVPN {
-            // iOS scopes VPN configurations to the app that created them.
+            // iOS does not expose another app's private VPN state to LocalStore.
             tunnelManager = nil
-            status = .disconnected
-            errorMessage = nil
+            if localDevVPNRequestToken == nil { status = .disconnected }
             return
         }
         do {
@@ -157,21 +167,27 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     func toggleConnection() async {
-        if status == .connected { await disconnect() } else { await connect() }
+        if backend == .localDevVPN {
+            await connect()
+        } else if status == .connected {
+            await disconnect()
+        } else {
+            await connect()
+        }
     }
 
     func connect() async {
         guard !isBusy else { return }
+        if backend == .localDevVPN {
+            requestLocalDevVPN(command: .enable)
+            return
+        }
         if backend == .builtIn {
             isBusy = true
             errorMessage = nil
             status = .connecting
             LocalHTTPConnectProxy.shared.start()
             isBusy = false
-            return
-        }
-        if backend == .localDevVPN {
-            errorMessage = "Open LocalDevVPN and connect its tunnel there. Then return to LocalStore; StikJIT uses the same 10.7.0.1 device endpoint."
             return
         }
         isBusy = true
@@ -197,16 +213,16 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func disconnect() async {
         guard !isBusy else { return }
+        if backend == .localDevVPN {
+            requestLocalDevVPN(command: .disable)
+            return
+        }
         if backend == .builtIn {
             isBusy = true
             errorMessage = nil
             status = .disconnecting
             LocalHTTPConnectProxy.shared.stop()
             isBusy = false
-            return
-        }
-        if backend == .localDevVPN {
-            errorMessage = "Disconnect LocalDevVPN from its own app. iOS does not let LocalStore stop another app's VPN configuration."
             return
         }
         isBusy = true
@@ -224,19 +240,72 @@ final class BuiltInTunnelManager: ObservableObject {
         }
     }
 
+    /// Opens LocalDevVPN's documented URL API. Its callback means the command
+    /// was handed off; it is not proof that iOS completed the VPN transition.
+    private func requestLocalDevVPN(command: LocalDevVPNCommand) {
+        guard !isBusy else { return }
+        let action = command == .enable ? "enable" : "disable"
+        var components = URLComponents()
+        components.scheme = "localdevvpn"
+        components.host = action
+        components.queryItems = [URLQueryItem(name: "scheme", value: localDevVPNCallbackScheme)]
+        guard let url = components.url else {
+            errorMessage = "Couldn't create the LocalDevVPN command URL."
+            return
+        }
+
+        isBusy = true
+        status = .connecting
+        errorMessage = nil
+        localDevVPNFeedback = command == .enable ? "Opening LocalDevVPN…" : "Requesting disconnect…"
+        pendingLocalDevVPNCommand = command
+        let token = UUID()
+        localDevVPNRequestToken = token
+
+        UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+            Task { @MainActor [weak self] in
+                guard let self, self.localDevVPNRequestToken == token else { return }
+                guard !opened else { return }
+                self.localDevVPNRequestToken = nil
+                self.pendingLocalDevVPNCommand = nil
+                self.isBusy = false
+                self.status = .disconnected
+                self.localDevVPNFeedback = nil
+                self.errorMessage = "Couldn't open LocalDevVPN. Make sure it is installed."
+            }
+        }
+
+        // LocalDevVPN normally calls back after one second. Avoid locking the
+        // controls if the user cancels or its callback cannot be opened.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            guard let self, self.localDevVPNRequestToken == token else { return }
+            self.localDevVPNRequestToken = nil
+            self.pendingLocalDevVPNCommand = nil
+            self.isBusy = false
+            self.status = .disconnected
+            self.localDevVPNFeedback = "No callback received — check LocalDevVPN manually"
+        }
+    }
+
+    func handleCallback(_ url: URL) {
+        guard url.scheme?.lowercased() == localDevVPNCallbackScheme,
+              localDevVPNRequestToken != nil,
+              let command = pendingLocalDevVPNCommand else { return }
+
+        localDevVPNRequestToken = nil
+        pendingLocalDevVPNCommand = nil
+        isBusy = false
+        status = .disconnected
+        localDevVPNFeedback = command == .enable
+            ? "Enable requested — verify VPN is connected"
+            : "Disable requested — verify VPN is disconnected"
+    }
+
     private func configuredManager() async throws -> NETunnelProviderManager {
         let managers = try await Self.loadAllManagers()
         let existing = managers.first { candidate in
             (candidate.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == backend.providerBundleIdentifier
         }
-
-        if backend == .localDevVPN {
-            guard let existing else { throw TunnelError.localDevVPNNotConfigured }
-            // Do not rewrite LocalDevVPN's provider configuration. Its own app
-            // owns those preferences, including user-selected tunnel addresses.
-            return existing
-        }
-
         let manager = existing ?? NETunnelProviderManager()
         let tunnelProtocol = (manager.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         tunnelProtocol.providerBundleIdentifier = backend.providerBundleIdentifier
@@ -291,7 +360,7 @@ final class BuiltInTunnelManager: ObservableObject {
     private enum TunnelError: LocalizedError {
         case localDevVPNNotConfigured
         var errorDescription: String? {
-            "LocalDevVPN's tunnel configuration wasn't found. Install and connect LocalDevVPN once, then return here and refresh."
+            "LocalDevVPN's tunnel configuration wasn't found. Install and connect LocalDevVPN once, then return and refresh."
         }
     }
 }
