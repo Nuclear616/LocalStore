@@ -571,7 +571,6 @@ struct AnisetteServersView: View {
                     await viewModel.fetchServers(forceRemote: true)
                 }
         .navigationTitle("Anisette Servers")
-        .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 if viewModel.isOfflineMode {
