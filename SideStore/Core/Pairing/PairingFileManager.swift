@@ -46,18 +46,13 @@ final class PairingFileManager: NSObject {
     }
 
     nonisolated func hasPairingFile(for mode: PairingProtocol) -> Bool {
-        return FileManager.default.fileExists(atPath: pairingFileURL(for: mode).path)
+        guard mode == .rppairing else { return false }
+        return FileManager.default.fileExists(atPath: pairingFileURL(for: .rppairing).path)
     }
 
     nonisolated func hasPairingFile() -> Bool {
         guard !UserDefaults.standard.isPairingReset else { return false }
-        if let target = preferredProtocol, hasPairingFile(for: target) {
-            return true
-        }
-        if let mode = persistedActiveProtocol, hasPairingFile(for: mode) {
-            return true
-        }
-        return false
+        return hasPairingFile(for: .rppairing)
     }
 
     nonisolated func metadata(for mode: PairingProtocol) -> PairingFileMetadata {
@@ -75,7 +70,8 @@ final class PairingFileManager: NSObject {
     }
 
     nonisolated func fetchPairingFile(for mode: PairingProtocol) -> String? {
-        let fileURL = pairingFileURL(for: mode)
+        guard mode == .rppairing else { return nil }
+        let fileURL = pairingFileURL(for: .rppairing)
         let fm = FileManager.default
         if fm.fileExists(atPath: fileURL.path),
            let contents = try? String(contentsOf: fileURL), !contents.isEmpty 
@@ -87,56 +83,33 @@ final class PairingFileManager: NSObject {
 
     nonisolated func fetchPairingFile(preferred: PairingProtocol? = nil) -> String? {
         guard !UserDefaults.standard.isPairingReset else { return nil }
-        let targetPreferred = preferred ?? preferredProtocol
-        if let targetPreferred, let contents = fetchPairingFile(for: targetPreferred) {
-            return contents
-        }
-        if let persisted = persistedActiveProtocol {
-            return fetchPairingFile(for: persisted)
-        }
-        return nil
+        // LocalStore targets iOS 17.4+, which uses RemotePairing. Never
+        // fall back to the legacy Lockdown pairing record.
+        return fetchPairingFile(for: .rppairing)
     }
     
     nonisolated func migratePairingFilesIfNeeded() {
         let fileManager = FileManager.default
-        let lockdownURL = fileManager.documentsDirectory.appendingPathComponent(AppConstants.Pairing.lockdownPairingFileName)
-        let remoteURL = fileManager.documentsDirectory.appendingPathComponent(AppConstants.Pairing.remotePairingFileName)
+        let documents = fileManager.documentsDirectory
+        let legacyURL = documents.appendingPathComponent(AppConstants.Pairing.legacyPairingFileName)
+        let lockdownURL = documents.appendingPathComponent(AppConstants.Pairing.lockdownPairingFileName)
+        let remoteURL = documents.appendingPathComponent(AppConstants.Pairing.remotePairingFileName)
 
-        let legacyURL = fileManager.documentsDirectory.appendingPathComponent(AppConstants.Pairing.legacyPairingFileName)
-        guard fileManager.fileExists(atPath: legacyURL.path),
-              let content = try? String(contentsOf: legacyURL), !content.isEmpty else 
-        { 
-            return 
-        }
-
-        let remoteRP = try? PairingFileManager.shared.parse(content: content, preferred: .rppairing)
-        let lockdown = try? PairingFileManager.shared.parse(content: content, preferred: .lockdown)
-        if let remoteRP {
-            let remoteContent = remoteRP.rawContent
-            try? remoteContent.write(to: remoteURL, atomically: true, encoding: .utf8)
-            try? StikJITPairingStore.importLocalStorePairingFileIfAvailable()
-            debugLog("[PairingFileManager] Migrated remote pairing file to '\(remoteURL.path)'.")
-        }
-        if let lockdown {
-            let lockdownContent = lockdown.rawContent
-            try? lockdownContent.write(to: lockdownURL, atomically: true, encoding: .utf8)
-            debugLog("[PairingFileManager] Migrated lockdown pairing file to '\(lockdownURL.path)'.")
-        }
-        
-        
-        if #available(iOS 17.4, *), remoteRP != nil {
+        // Only RemotePairing is supported on LocalStore's iOS 17.4+
+        // deployment target. Migrate it from the old combined file when present.
+        if let content = try? String(contentsOf: legacyURL), !content.isEmpty,
+           let remoteRP = try? PairingFileManager.shared.parse(content: content, preferred: .rppairing) {
+            try? remoteRP.rawContent.write(to: remoteURL, atomically: true, encoding: .utf8)
             Self.shared.persistedActiveProtocol = .rppairing
-        } else if lockdown != nil {
-            Self.shared.persistedActiveProtocol = .lockdown
-        } else {
-            debugLog("[PairingFileManager] The pairing file is either invalid or corrupted.")
-            return
+            try? StikJITPairingStore.importLocalStorePairingFileIfAvailable()
+            UserDefaults.standard.isPairingReset = false
+            debugLog("[PairingFileManager] Migrated RemotePairing file to '\(remoteURL.path)'.")
         }
-        
+
+        // Remove obsolete Lockdown and combined legacy records so they cannot
+        // be selected as a fallback by the iOS 17.4+ app.
+        try? fileManager.removeItem(at: lockdownURL)
         try? fileManager.removeItem(at: legacyURL)
-        debugLog("[PairingFileManager] Removed legacy pairing file '\(legacyURL.path)'.")
-        
-        UserDefaults.standard.isPairingReset = false
     }
     
     @discardableResult
@@ -144,10 +117,21 @@ final class PairingFileManager: NSObject {
         try PairingFileParser.parse(content: content, preferred: preferred)
     }
 
+    enum PairingFileError: LocalizedError {
+        case lockdownNotSupported
+
+        var errorDescription: String? {
+            "Lockdown pairing files are not supported. Import a RemotePairing file for iOS 17.4 or later."
+        }
+    }
+
     @discardableResult
     func savePairingFile(contents: String, preferred: PairingProtocol? = nil) throws -> any PairingFile {
         let parsed = try parse(content: contents, preferred: preferred)
-        let destinationURL = pairingFileURL(for: parsed.mode)
+        guard parsed.mode == .rppairing else {
+            throw PairingFileError.lockdownNotSupported
+        }
+        let destinationURL = pairingFileURL(for: .rppairing)
         let fm = FileManager.default
         if fm.fileExists(atPath: destinationURL.path) {
             try? fm.removeItem(at: destinationURL)
@@ -185,7 +169,8 @@ final class PairingFileManager: NSObject {
     }
 
     func deletePairingFile(for mode: PairingProtocol) {
-        let fileURL = pairingFileURL(for: mode)
+        guard mode == .rppairing else { return }
+        let fileURL = pairingFileURL(for: .rppairing)
         let fm = FileManager.default
         if fm.fileExists(atPath: fileURL.path) {
             try? fm.removeItem(at: fileURL)
