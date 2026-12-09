@@ -11,22 +11,30 @@ It is a community-maintained sideloading app built on the foundations of the ope
 - Refresh installed apps to help keep their signing period from expiring.
 - Import IPA files and manage app signing.
 - Configure pairing, network discovery, and developer services.
-- Experimental built-in connectivity and JIT-related integrations are under active development.
+- StikJIT integration for JIT-related workflows.
+- Experimental built-in packet-tunnel connectivity is under active development. The built-in tunnel should be considered experimental until it has been confirmed working on a device with the required Apple entitlements.
 
 ## Supported iOS versions
 
-- **Minimum supported version: iOS 17.4**
-- **Supported: iOS 17.4 and later**
-- iOS 17.0–17.3 and all iOS 16 versions are not supported.
-- Compatibility with future iOS releases depends on the APIs and dependencies used by each build.
+| iOS version | Support |
+| --- | --- |
+| **iOS 17.4 and later** | Minimum supported range; compatibility may vary by release |
+| iOS 17.0–17.3 | Not supported |
+| iOS 16 and earlier | Not supported |
 
-The deployment target is set to iOS 17.4 across the app's Xcode targets. A successful build does not guarantee every feature has been device-tested on every supported iOS release.
+**Minimum deployment target: iOS 17.4.** The LocalStore app and the built-in tunnel extension are configured for iOS 17.4 or later. Do not expect builds targeting this branch to install or run on iOS 17.0–17.3 or iOS 16.
 
-## Requirements
+A minimum deployment target does not guarantee that every feature works on every later iOS release. Newer iOS versions may introduce changes that require additional compatibility work.
 
-- iOS 17.4 or later.
-- An Apple ID for signing.
-- A valid pairing configuration for features that require device communication.
+## Requirements and notes
+
+- An iPhone or iPad running iOS/iPadOS 17.4 or later.
+- An Apple ID and a valid signing method to install and refresh apps.
+- Device pairing configured for features that communicate with a connected device.
+- A network connection for signing, provisioning, and app installation tasks.
+- JIT availability depends on the device, iOS version, pairing state, and the JIT workflow being used.
+- The built-in packet tunnel is experimental. Building an IPA with the tunnel extension embedded does **not** by itself mean iOS will authorize or activate it. Packet Tunnel use requires the appropriate Apple Network Extension entitlement and provisioning support for the signing identity.
+- Until the built-in tunnel has been verified on-device, keep the existing LocalDevVPN workflow available as a fallback.
 
 ## Building
 
@@ -34,7 +42,7 @@ The project is built with the GitHub Actions workflow:
 
 [LocalStore IPA Build](https://github.com/Nuclear616/LocalStore/actions/workflows/localstore-ipa.yml)
 
-Builds and artifacts are available from the repository's Actions page.
+Builds and artifacts are available from the repository's Actions page. A successful workflow means the configured build and packaging checks passed; it does not replace testing the IPA on a physical device.
 
 ## Upstream acknowledgements
 
