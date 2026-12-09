@@ -10,14 +10,10 @@ import SwiftUI
 
 private extension Color {
     static var settingsRowBackground: Color {
-        ThemeManager.shared.isLiquidGlassEnabled
-            ? Color.white.opacity(0.15)
-            : Color(red: 0.075, green: 0.075, blue: 0.085)
+        Color(red: 0.075, green: 0.075, blue: 0.085)
     }
     static var settingsDivider: Color {
-        ThemeManager.shared.isLiquidGlassEnabled
-            ? Color.white.opacity(0.15)
-            : Color.white.opacity(0.08)
+        Color.white.opacity(0.08)
     }
 }
 
