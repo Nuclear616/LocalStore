@@ -60,7 +60,7 @@ jobs:
           path: |
             build/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift') }}
+          key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift', 'scripts/ci/patch_minimuxer_stikjit.py') }}
 
       - name: Install build tools
         run: |
