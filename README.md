@@ -32,6 +32,10 @@ These components and their requirements may vary by feature and supported device
 - Rustup for building Rust-based components
 - A supported iOS device and the required Apple account, pairing, and permissions for the sideloading features being used
 
+## Pairing compatibility
+
+LocalStore supports the RemotePairing format used by iOS 17.4 and later. Legacy Lockdown pairing files used by iOS 17.3 and earlier are not supported; the app accepts RemotePairing records only.
+
 ## Supported iOS versions
 
 | iOS version | Support |
