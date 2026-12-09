@@ -12,7 +12,7 @@ struct BuiltInTunnelView: View {
         case .connecting: return "Connecting…"
         case .disconnecting: return "Disconnecting…"
         case .connected: return "Disconnect"
-        default: return tunnelManager.backend == .localDevVPN ? "Connect in LocalDevVPN" : "Connect"
+        default: return tunnelManager.backend == .localDevVPN ? "Connect LocalDevVPN" : "Connect"
         }
     }
 
@@ -43,9 +43,12 @@ struct BuiltInTunnelView: View {
                         Text(tunnelManager.statusTitle)
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary)
-                        Text(tunnelManager.backend == .builtIn ? "LocalStore embedded provider" : "Existing LocalDevVPN provider")
+                        Text(tunnelManager.backend == .builtIn
+                             ? "LocalStore embedded proxy"
+                             : "Controlled through LocalDevVPN URL commands")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
 
                     SwiftUI.Button {
@@ -65,13 +68,23 @@ struct BuiltInTunnelView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(tunnelManager.isConnected ? .red : crimson)
                     .disabled(!tunnelManager.canToggle)
+
+                    if tunnelManager.backend == .localDevVPN {
+                        SwiftUI.Button("Disconnect LocalDevVPN") {
+                            Task { await tunnelManager.disconnect() }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(!tunnelManager.canToggle)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
             } header: {
                 Text("Tunnel")
             } footer: {
-                Text("Choose either provider. Disconnect before switching. LocalDevVPN must be started and stopped in its own app because iOS isolates VPN configurations between apps.")
+                Text(tunnelManager.backend == .localDevVPN
+                     ? "Connect and Disconnect open LocalDevVPN using its documented URL commands, then return here. iOS does not expose another app's private VPN status, so verify the final state in LocalDevVPN or iOS Settings."
+                     : "Choose either provider. Disconnect before switching. Built-In starts LocalStore's local proxy listener.")
             }
 
             if let errorMessage = tunnelManager.errorMessage {
@@ -106,22 +119,25 @@ struct BuiltInTunnelView: View {
             } header: {
                 Text("Connection details")
             } footer: {
-                Text("These values are saved in LocalStore and passed to the embedded provider using LocalDevVPN's TunnelIfaceIP and TunnelPeerIP keys. Disconnect before changing them. LocalDevVPN's separate app keeps its own configuration; matching values there are required when switching providers. Apple signing and other internet traffic remain on normal Wi-Fi or cellular.")
+                Text("These address settings apply only to the embedded packet-tunnel provider. LocalDevVPN keeps its own configuration. The LocalDevVPN URL integration only requests that app to connect or disconnect; it does not change its IP settings.")
             }
 
             Section {
-                Label("One-tap connect and disconnect", systemImage: "hand.tap")
-                Label("iOS-managed background tunnel", systemImage: "app.badge.checkmark")
-                Label("Wi-Fi and cellular support", systemImage: "antenna.radiowaves.left.and.right")
+                Label("One-tap LocalDevVPN handoff", systemImage: "arrowshape.turn.up.right")
+                Label("Returns to LocalStore after the request", systemImage: "arrow.uturn.backward")
+                Label("External VPN status is not readable by iOS apps", systemImage: "info.circle")
             } header: {
                 Text("Connection features")
             } footer: {
-                Text("Built-In uses LocalStore’s embedded provider and requires its own authorized Network Extension entitlement and provisioning profile. LocalDevVPN mode uses the same 10.7.0.1 peer expected by StikJIT, but you must connect it in the LocalDevVPN app.")
+                Text("LocalDevVPN's URL handler waits briefly and calls back to LocalStore. The callback confirms the handoff only, not that the VPN reached Connected.")
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Built-In Tunnel")
         .navigationBarTitleDisplayMode(.inline)
+        .onOpenURL { url in
+            tunnelManager.handleCallback(url)
+        }
         .task {
             interfaceAddress = tunnelManager.interfaceAddress
             peerAddress = tunnelManager.peerAddress
