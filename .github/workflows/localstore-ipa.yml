@@ -36,6 +36,13 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Patch Minimuxer with StikJIT launch-by-bundle-ID API
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/patch_minimuxer_stikjit.py
+          grep -q 'func launchApp(bundleId: String) async throws -> UInt32' Dependencies/minimuxer/DeviceGateway/DeviceGatewayAPI.swift
+          grep -q 'private func syncLaunchApp(bundleId: String)' Dependencies/minimuxer/DeviceGateway/idevice/IdeviceGateway.swift
+
       - name: Verify SideStore 0.7.0-alpha base
         run: |
           ALPHA_BASE=6032424a0e56c1c319762e786099bdd9186a238b
