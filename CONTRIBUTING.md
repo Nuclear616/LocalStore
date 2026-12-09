@@ -33,77 +33,38 @@ This guide assumes you:
     [this guide](https://docs.github.com/en/desktop/contributing-and-collaborating-using-github-desktop/adding-and-cloning-repositories/cloning-and-forking-repositories-from-github-desktop).
 
 3. Copy `CodeSigning.xcconfig.sample` to `CodeSigning.xcconfig` and fill in the values.
-4. **(Development only)** Change the value for `ALTDeviceID` in the Info.plist to your device's UDID. Normally, SideServer embeds the device's UDID in LocalStore's Info.plist during installation. When
-   running through Xcode you'll need to set the value yourself or else LocalStore won't resign (or even install) apps for the proper device. You can achieve this by changing a few things to be able to
-   build and use LocalStore.
-5. Finally, open `AltStore.xcodeproj` in Xcode.
+4. Finally, open `AltStore.xcodeproj` in Xcode. The project uses Swift Package Manager and Git submodules; cloning with `--recurse-submodules` initializes the submodules. Xcode resolves the Swift packages when the project is opened.
 
 Next, make and test your changes. Then, commit and push your changes using git and make a pull request.
 
-## Prebuilt binary information
-
-minimuxer and em_proxy use prebuilt static library binaries built by GitHub Actions to speed up builds and remove the need for Rust to be installed when working on LocalStore.
-[`SideStore/fetch-prebuilt.sh`](./SideStore/fetch-prebuilt.sh) will be run before each build by Xcode, and it will check if the downloaded binaries are up-to-date once every 6 hours. If you want
-to force it to check for new binaries, run `bash ./SideStore/fetch-prebuilt.sh force`.
-
 ## Building with Xcode
 
-Install cocoapods if required using: `brew install cocoapods`  
-Now using commandline on the repository workspace root, perform Pod-Install using: `pod install` command to install the cocoapod dependencies.  
-After this you can do regular builds within Xcode.
+1. Open `AltStore.xcodeproj`.
+2. Select the `LocalStore` scheme and an iOS device or simulator destination.
+3. If you need to sign a local development build, copy `CodeSigning.xcconfig.sample` to `CodeSigning.xcconfig` and set your Apple Developer Team ID and signing options. Do not commit your private signing configuration.
+4. Build from Xcode. Swift packages are managed by the project; CocoaPods and `pod install` are not required.
 
 ## Building an IPA for distribution
 
-Install cocoapods if required using: `brew install cocoapods`  
-Now using commandline on the repository workspace root, perform Pod-Install using: `pod install` command to install the cocoapod dependencies.  
-
-You can then use the Makefile command: `make build fakesign ipa` in the root directory.  
-By default the config for build is: `Release`  
-For debug builds: `export BUILD_CONFIG=Debug;make build fakesign ipa` in the root directory.  
-For alpha/beta builds: `export IS_ALPHA=1;` or `export IS_BETA=1;` before invoking the build command.  
-This will create LocalStore.ipa.
+The repository's Makefile can archive the app, apply the project's ad-hoc/fake-signing steps, and package the IPA:
 
 ```sh
-Examples: 
-
-    # cocoapods
-    brew install cocoapods
-    # perform installation of the pods
-    pod install
-
-    # alpha release build
-    export IS_ALPHA=1;make build fakesign ipa
-    # alpha debug build
-    export IS_ALPHA=1;export BUILD_CONFIG=Debug;make build fakesign ipa
-
-    # beta release build
-    export IS_BETA=1;make build fakesign ipa
-    # beta debug build
-    export IS_BETA=1;export BUILD_CONFIG=Debug;make build fakesign ipa
-
-    # stable release build
-    make build fakesign ipa
-    # stable debug build
-    export BUILD_CONFIG=Debug;make build fakesign ipa
+make build fakesign ipa
 ```
-By default LocalStore builds with the Release bundle identifier `com.nuclearcorez.localstore` but if you need to set a custom bundleID for commandline builds, once can do so by exporting `BUNDLE_ID_SUFFIX` env var  
+
+The default configuration is `Release`. To build the Debug configuration:
+
 ```sh
-    # stable release build
-    export BUNDLE_ID_SUFFIX=XYZ0123456;make build fakesign ipa
-    # stable debug build
-    export BUNDLE_ID_SUFFIX=XYZ0123456;export BUILD_CONFIG=Debug;make build fakesign ipa
+BUILD_CONFIG=Debug make build fakesign ipa
 ```
-NOTE: When building from XCode, the `BUNDLE_ID_SUFFIX` is set by default with the value of `DEVELOPMENT_TEAM`  
-  
-This can be customized by setting/removing the BUNDLE_ID_SUFFIX in overriding CodeSigning.xcconfig created from CodeSigning.xcconfig.sample  
-  
-    
 
-> **Warning**
->
-> The binary created will contain paths to Xcode's DerivedData, and if you built minimuxer on your machine, paths to $HOME/.cargo. This will include your username. If you want to keep your user's
-> username private, you might want to get GitHub Actions to build the IPA instead.
-> 
+The resulting package is `LocalStore.ipa` in the repository root. For CI builds, use the [LocalStore IPA Build workflow](https://github.com/Nuclear616/LocalStore/actions/workflows/localstore-ipa.yml); its artifact is the authoritative build output.
+
+### Bundle identifiers
+
+The default Release app bundle identifier is `com.nuclearcorez.SideStore`. Debug builds append the configured development Team ID, producing `com.nuclearcorez.SideStore.<DEVELOPMENT_TEAM>`. The helper extension uses `com.nuclearcorez.SideStore.StikJITHelper` in the CI release package.
+
+The bundle identifier prefix is controlled by `ORG_IDENTIFIER` in `Build.xcconfig` (or an optional local `CodeSigning.xcconfig` override). The app's `SideStore` suffix is defined by the project configuration. `BUNDLE_ID_SUFFIX` is not a supported override and should not be used.
 
 ## Developing minimuxer alongside LocalStore
 
