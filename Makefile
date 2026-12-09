@@ -174,8 +174,7 @@ COMMON_BUILD_SETTINGS = \
 	-configuration $(BUILD_CONFIG) \
 	CODE_SIGNING_REQUIRED=NO \
 	AD_HOC_CODE_SIGNING_ALLOWED=YES \
-	CODE_SIGNING_ALLOWED=NO \
-	ORG_IDENTIFIER=com.nuclearcorez
+	CODE_SIGNING_ALLOWED=NO
 
 # Append MARKETING_VERSION if it’s not empty (coz otherwise the blank entry becomes override)
 ifneq ($(strip $(MARKETING_VERSION)),)

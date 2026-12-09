@@ -203,7 +203,7 @@ struct StikJITView: View {
         }
     }
 
-    private func syncPairingFileFileQuietly() {
+    private func syncPairingFileQuietly() {
         do {
             if try StikJITPairingStore.importLocalStorePairingFileIfAvailable() {
                 statusMessage = "Imported LocalStore's RemotePairing file."
