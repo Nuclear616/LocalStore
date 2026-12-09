@@ -56,7 +56,7 @@ public_marker = """    public func debugApp(appId: String) async throws {
         }
     }
 """
-public_addition = """    /// Launches (or brings forward) an app through RemoteServer process control
+public_addition = """    /// Launches an app suspended through RemoteServer process control
     /// and returns the PID assigned by the device. This mirrors StikDebug's
     /// process_control_launch_app path without attaching a debugger here.
     public func launchApp(bundleId: String) async throws -> UInt32 {
@@ -110,7 +110,7 @@ sync_addition = """    private func syncLaunchApp(bundleId: String) throws -> UI
                 bundleIDPointer,
                 nil, 0,
                 nil, 0,
-                false,
+                true,
                 false,
                 &pid
             )
