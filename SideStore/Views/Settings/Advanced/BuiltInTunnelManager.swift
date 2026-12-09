@@ -76,6 +76,15 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     private init() {
+        LocalHTTPConnectProxy.shared.onStateChange = { [weak self] running, error in
+            Task { @MainActor [weak self] in
+                guard let self, self.backend == .builtIn else { return }
+                self.status = running ? .connected : .disconnected
+                if let error {
+                    self.errorMessage = "Built-in proxy couldn't start: " + error.localizedDescription
+                }
+            }
+        }
         statusObserver = NotificationCenter.default.addObserver(
             forName: .NEVPNStatusDidChange,
             object: nil,
@@ -124,9 +133,13 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     func refresh() async {
+        if backend == .builtIn {
+            tunnelManager = nil
+            status = LocalHTTPConnectProxy.shared.isRunning ? .connected : .disconnected
+            return
+        }
         if backend == .localDevVPN {
             // iOS scopes VPN configurations to the app that created them.
-            // The user connects LocalDevVPN in its own app; StikJIT uses the same peer endpoint.
             tunnelManager = nil
             status = .disconnected
             errorMessage = nil
@@ -149,6 +162,14 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func connect() async {
         guard !isBusy else { return }
+        if backend == .builtIn {
+            isBusy = true
+            errorMessage = nil
+            status = .connecting
+            LocalHTTPConnectProxy.shared.start()
+            isBusy = false
+            return
+        }
         if backend == .localDevVPN {
             errorMessage = "Open LocalDevVPN and connect its tunnel there. Then return to LocalStore; StikJIT uses the same 10.7.0.1 device endpoint."
             return
@@ -176,6 +197,14 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func disconnect() async {
         guard !isBusy else { return }
+        if backend == .builtIn {
+            isBusy = true
+            errorMessage = nil
+            status = .disconnecting
+            LocalHTTPConnectProxy.shared.stop()
+            isBusy = false
+            return
+        }
         if backend == .localDevVPN {
             errorMessage = "Disconnect LocalDevVPN from its own app. iOS does not let LocalStore stop another app's VPN configuration."
             return
