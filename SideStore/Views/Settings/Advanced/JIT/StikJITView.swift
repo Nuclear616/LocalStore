@@ -163,8 +163,19 @@ struct StikJITView: View {
             syncPairingFileFileQuietly()
             await loadApps()
         }
-        .onChange(of: scenePhase) { phase in
-            if phase == .active { refreshRunningApps() }
+        // Keep process status live while this screen is visible. The previous
+        // implementation refreshed only when the app returned to the foreground,
+        // leaving stale "Not running" labels when a target launched afterward.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                refreshRunningApps()
+                do {
+                    try await Task.sleep(nanoseconds: 2_000_000_000)
+                } catch {
+                    break
+                }
+            }
         }
         .fileImporter(
             isPresented: $isImportingPairingFile,
