@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import NetworkExtension
+import Minimuxer
 import UIKit
 
 enum LocalStoreTunnelBackend: String, CaseIterable, Identifiable {
@@ -42,6 +43,7 @@ final class BuiltInTunnelManager: ObservableObject {
     private var statusObserver: NSObjectProtocol?
     private var localDevVPNRequestToken: UUID?
     private var pendingLocalDevVPNCommand: LocalDevVPNCommand?
+    private var isEMProxyRunning = false
 
     private let interfaceKey = "LocalStore.TunnelIfaceIP"
     private let peerKey = "LocalStore.TunnelPeerIP"
@@ -240,6 +242,37 @@ final class BuiltInTunnelManager: ObservableObject {
         }
     }
 
+    /// Starts SideStore's existing EMProxy implementation from the Minimuxer
+    /// dependency. EMProxy supplies the WireGuard/lockdown loopback component;
+    /// it does not create or replace the VPN provider itself.
+    private func startEMProxy() async throws {
+        guard !isEMProxyRunning else { return }
+        await bindConnectionConfig()
+        let config = ConnectionConfig.shared
+        let overrideIP = config.overrideTunnelPeerIp.trimmingCharacters(in: .whitespacesAndNewlines)
+        let handshakePeer = !overrideIP.isEmpty ? overrideIP : (config.tunnelPeerIp ?? "")
+        minimuxer.emproxy.setHandshakeClient(
+            host: handshakePeer,
+            port: AppConstants.Minimuxer.lockdowndPort,
+            enabled: !handshakePeer.isEmpty
+        )
+        try await minimuxer.emproxy.start(
+            host: AppConstants.Minimuxer.empServerHost,
+            port: AppConstants.Minimuxer.empServerPort
+        )
+        isEMProxyRunning = true
+    }
+
+    private func stopEMProxy() async {
+        guard isEMProxyRunning else { return }
+        do {
+            try await minimuxer.emproxy.stop()
+            isEMProxyRunning = false
+        } catch {
+            errorMessage = "Couldn't stop EMProxy: \\(error.localizedDescription)"
+        }
+    }
+
     /// Opens LocalDevVPN's documented URL API. Its callback means the command
     /// was handed off; it is not proof that iOS completed the VPN transition.
     private func requestLocalDevVPN(command: LocalDevVPNCommand) {
@@ -294,11 +327,24 @@ final class BuiltInTunnelManager: ObservableObject {
 
         localDevVPNRequestToken = nil
         pendingLocalDevVPNCommand = nil
-        isBusy = false
+        isBusy = true
         status = .disconnected
-        localDevVPNFeedback = command == .enable
-            ? "Enable requested — verify VPN is connected"
-            : "Disable requested — verify VPN is disconnected"
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            if command == .enable {
+                do {
+                    try await self.startEMProxy()
+                    self.localDevVPNFeedback = "EMProxy running — verify LocalDevVPN is connected"
+                } catch {
+                    self.localDevVPNFeedback = "LocalDevVPN handoff returned, but EMProxy failed to start"
+                    self.errorMessage = "Couldn't start EMProxy: \\(error.localizedDescription)"
+                }
+            } else {
+                await self.stopEMProxy()
+                self.localDevVPNFeedback = "Disconnect requested — verify LocalDevVPN is disconnected"
+            }
+            self.isBusy = false
+        }
     }
 
     private func configuredManager() async throws -> NETunnelProviderManager {
