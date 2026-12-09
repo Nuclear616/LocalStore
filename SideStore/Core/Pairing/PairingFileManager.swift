@@ -110,6 +110,13 @@ final class PairingFileManager: NSObject {
         // be selected as a fallback by the iOS 17.4+ app.
         try? fileManager.removeItem(at: lockdownURL)
         try? fileManager.removeItem(at: legacyURL)
+
+        if Self.shared.preferredProtocol == .lockdown {
+            Self.shared.preferredProtocol = nil
+        }
+        if Self.shared.persistedActiveProtocol == .lockdown {
+            Self.shared.persistedActiveProtocol = nil
+        }
     }
     
     @discardableResult
