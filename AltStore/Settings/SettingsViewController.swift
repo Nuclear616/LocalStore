@@ -993,7 +993,9 @@ extension SettingsViewController
 
     override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath)
     {
-        if Section.allCases[indexPath.section] == .account {
+        let section = Section.allCases[indexPath.section]
+
+        if section == .account {
             if indexPath.row == 2, let insetCell = cell as? InsetGroupTableViewCell {
                 insetCell.style = (self.accountStatus == .completed) ? .bottom : .middle
             } else if indexPath.row == 3, let actionCell = cell as? AccountVerificationRow {
@@ -1001,6 +1003,25 @@ extension SettingsViewController
                 actionCell.backgroundColor = .clear
                 actionCell.contentView.backgroundColor = .clear
                 actionCell.backgroundConfiguration = .clear()
+            }
+        }
+
+        // Advanced Settings rows are remapped to their legacy storyboard
+        // positions in cellForRowAt. Their storyboard corner styles therefore
+        // no longer match the visible order. Reassign the group style using the
+        // actual displayed row so the first item (StikJIT) gets rounded top
+        // corners and the final item gets rounded bottom corners.
+        if section == .advancedSettings,
+           let insetCell = cell as? InsetGroupTableViewCell {
+            let rowCount = AdvancedSettingsRow.allCases.count
+            if rowCount == 1 {
+                insetCell.style = .single
+            } else if indexPath.row == 0 {
+                insetCell.style = .top
+            } else if indexPath.row == rowCount - 1 {
+                insetCell.style = .bottom
+            } else {
+                insetCell.style = .middle
             }
         }
     }
