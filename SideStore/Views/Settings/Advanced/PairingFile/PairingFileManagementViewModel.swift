@@ -40,7 +40,7 @@ public final class PairingFileManagementViewModel: ObservableObject {
     @Published public var activeAlert: ActiveAlert? = nil
     @Published public var isActivating: Bool = false
 
-    public let supportedProtocols: [PairingProtocol] = [.lockdown, .rppairing]
+    public let supportedProtocols: [PairingProtocol] = [.rppairing]
 
     public var allowedPairingTypes: [UTType] {
         PairingFileManager.supportedContentTypes
