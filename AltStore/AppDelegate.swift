@@ -76,6 +76,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool
     {
+        // Keep text readable across LocalStore's dark surfaces. Explicitly styled
+        // accent and status labels retain their own colors.
+        UILabel.appearance().textColor = .white
+        UITextField.appearance().textColor = .white
+        UITextView.appearance().textColor = .white
+
         // navigation bar buttons spacing is too much (so hack it to use minimal spacing)
         // this is swift-5 specific behavior and might change
         // https://stackoverflow.com/a/64988363/11971304
