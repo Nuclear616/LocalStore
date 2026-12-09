@@ -13,11 +13,11 @@ public struct ThemePreset: Identifiable, Equatable {
     public let id: String
     public let name: String
     public let hex: String
-    
+
     public var color: UIColor {
         UIColor(hex: hex) ?? .defaultAltPrimary
     }
-    
+
     public static let presets: [ThemePreset] = [
         ThemePreset(id: "classic", name: "LocalStore Crimson", hex: "#F20D2F"),
         ThemePreset(id: "neonViolet", name: "Crimson Glow", hex: "#FF334F"),
@@ -35,6 +35,7 @@ public final class ThemeManager: ObservableObject {
 
     private static let userDefaultsKey = "userCustomThemeHex"
     private static let liquidGlassUserDefaultsKey = "localStoreLiquidGlassEnabled"
+    private static let opaqueBarColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
 
     @Published public var isLiquidGlassEnabled: Bool = UserDefaults.standard.object(forKey: "localStoreLiquidGlassEnabled") as? Bool ?? false {
         didSet {
@@ -85,7 +86,7 @@ public final class ThemeManager: ObservableObject {
             appearance.configureWithDefaultBackground()
         } else {
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+            appearance.backgroundColor = opaqueBarColor
             appearance.shadowColor = .clear
         }
         appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
@@ -93,7 +94,8 @@ public final class ThemeManager: ObservableObject {
         return appearance
     }
 
-    /// Restores opaque iOS 18-style bars when Liquid Glass is disabled.
+    /// Updates both UIAppearance defaults and already-created bars. Updating only
+    /// UIAppearance leaves the visible navigation/tab bars unchanged until recreated.
     private static func applySystemBarAppearance(liquidGlassEnabled: Bool) {
         let navigationAppearance = makeNavigationBarAppearance(liquidGlassEnabled: liquidGlassEnabled)
         let tabAppearance = UITabBarAppearance()
@@ -102,7 +104,7 @@ public final class ThemeManager: ObservableObject {
             tabAppearance.configureWithDefaultBackground()
         } else {
             tabAppearance.configureWithOpaqueBackground()
-            tabAppearance.backgroundColor = UIColor(red: 0.035, green: 0.035, blue: 0.045, alpha: 1)
+            tabAppearance.backgroundColor = opaqueBarColor
             tabAppearance.shadowColor = .clear
         }
 
@@ -112,8 +114,76 @@ public final class ThemeManager: ObservableObject {
         UINavigationBar.appearance().scrollEdgeAppearance = navigationAppearance
         UINavigationBar.appearance().compactAppearance = navigationAppearance
         UITabBar.appearance().standardAppearance = tabAppearance
-        if #available(iOS 15.0, *) {
-            UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+
+        let updateVisibleBars = {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            for window in scenes.flatMap(\.windows) where !window.isHidden {
+                Self.applyAppearance(
+                    in: window.rootViewController,
+                    navigationAppearance: navigationAppearance,
+                    tabAppearance: tabAppearance,
+                    liquidGlassEnabled: liquidGlassEnabled
+                )
+            }
+        }
+
+        if Thread.isMainThread {
+            updateVisibleBars()
+        } else {
+            DispatchQueue.main.async(execute: updateVisibleBars)
+        }
+    }
+
+    private static func applyAppearance(
+        in viewController: UIViewController?,
+        navigationAppearance: UINavigationBarAppearance,
+        tabAppearance: UITabBarAppearance,
+        liquidGlassEnabled: Bool
+    ) {
+        guard let viewController else { return }
+
+        if let navigationController = viewController as? UINavigationController {
+            let bar = navigationController.navigationBar
+            bar.isTranslucent = liquidGlassEnabled
+            bar.standardAppearance = navigationAppearance
+            bar.scrollEdgeAppearance = navigationAppearance
+            bar.compactAppearance = navigationAppearance
+            for child in navigationController.viewControllers {
+                child.navigationItem.standardAppearance = navigationAppearance
+                child.navigationItem.scrollEdgeAppearance = navigationAppearance
+                child.navigationItem.compactAppearance = navigationAppearance
+                applyAppearance(
+                    in: child,
+                    navigationAppearance: navigationAppearance,
+                    tabAppearance: tabAppearance,
+                    liquidGlassEnabled: liquidGlassEnabled
+                )
+            }
+        }
+
+        if let tabController = viewController as? UITabBarController {
+            let bar = tabController.tabBar
+            bar.isTranslucent = liquidGlassEnabled
+            bar.standardAppearance = tabAppearance
+            bar.scrollEdgeAppearance = tabAppearance
+            for child in tabController.viewControllers ?? [] {
+                applyAppearance(
+                    in: child,
+                    navigationAppearance: navigationAppearance,
+                    tabAppearance: tabAppearance,
+                    liquidGlassEnabled: liquidGlassEnabled
+                )
+            }
+        }
+
+        if let presented = viewController.presentedViewController {
+            applyAppearance(
+                in: presented,
+                navigationAppearance: navigationAppearance,
+                tabAppearance: tabAppearance,
+                liquidGlassEnabled: liquidGlassEnabled
+            )
         }
     }
 
