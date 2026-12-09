@@ -29,7 +29,7 @@ struct BuiltInTunnelView: View {
                 Text("This section will manage LocalStore's own tunnel, replacing the need to keep a separate LocalDevVPN app running.")
             }
 
-            Section(header: Text("Tunnel")) {
+            Section {
                 Label("Status", systemImage: "power")
                 HStack {
                     Text("Connection")
@@ -43,12 +43,16 @@ struct BuiltInTunnelView: View {
                     Text("—")
                         .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("Tunnel")
             }
 
-            Section(header: Text("Setup required")) {
+            Section {
                 Label("Packet Tunnel extension", systemImage: "app.extension")
                 Label("Network Extension entitlement", systemImage: "checkmark.shield")
                 Label("Matching provisioning profile", systemImage: "person.badge.key")
+            } header: {
+                Text("Setup required")
             } footer: {
                 Text("A real VPN cannot be started from the main app alone. LocalStore needs an embedded Network Extension Packet Tunnel target, the Apple Network Extension entitlement, and provisioning that authorizes it. Connect controls will appear after those pieces are implemented and verified.")
             }
