@@ -87,7 +87,10 @@ sync_addition = """    private func syncLaunchApp(bundleId: String) throws -> UI
 
         var remoteServer: OpaquePointer?
         if let ffiError = remote_server_connect_rsd(adapter, handshake, &remoteServer) {
-            throw error(from: ffiError, fallback: "Failed to connect RemoteServer")
+            let message = getErrorMessage(from: ffiError)
+            safeFreeError(ffiError)
+            throw IdeviceGatewayError(.serviceError,
+                                      reason: "Failed to connect RemoteServer: \\(message)")
         }
         guard let remoteServer else {
             throw IdeviceGatewayError(.serviceError, reason: "RemoteServer handle was not created.")
@@ -96,7 +99,10 @@ sync_addition = """    private func syncLaunchApp(bundleId: String) throws -> UI
 
         var processControl: OpaquePointer?
         if let ffiError = process_control_new(remoteServer, &processControl) {
-            throw error(from: ffiError, fallback: "Failed to create process-control client")
+            let message = getErrorMessage(from: ffiError)
+            safeFreeError(ffiError)
+            throw IdeviceGatewayError(.serviceError,
+                                      reason: "Failed to create process-control client: \\(message)")
         }
         guard let processControl else {
             throw IdeviceGatewayError(.serviceError, reason: "Process-control handle was not created.")
@@ -116,7 +122,10 @@ sync_addition = """    private func syncLaunchApp(bundleId: String) throws -> UI
             )
         }
         if let ffiError {
-            throw error(from: ffiError, fallback: "Failed to launch app by bundle ID")
+            let message = getErrorMessage(from: ffiError)
+            safeFreeError(ffiError)
+            throw IdeviceGatewayError(.serviceError,
+                                      reason: "Failed to launch app by bundle ID: \\(message)")
         }
         guard pid > 0, pid <= UInt64(UInt32.max) else {
             throw IdeviceGatewayError(.serviceError,
