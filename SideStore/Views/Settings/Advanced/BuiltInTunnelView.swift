@@ -29,7 +29,7 @@ struct BuiltInTunnelView: View {
                 Text("This section will manage LocalStore's own tunnel, replacing the need to keep a separate LocalDevVPN app running.")
             }
 
-            Section("Tunnel") {
+            Section(header: Text("Tunnel")) {
                 Label("Status", systemImage: "power")
                 HStack {
                     Text("Connection")
@@ -45,7 +45,7 @@ struct BuiltInTunnelView: View {
                 }
             }
 
-            Section("Setup required") {
+            Section(header: Text("Setup required")) {
                 Label("Packet Tunnel extension", systemImage: "app.extension")
                 Label("Network Extension entitlement", systemImage: "checkmark.shield")
                 Label("Matching provisioning profile", systemImage: "person.badge.key")
