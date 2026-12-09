@@ -161,8 +161,6 @@ struct StikJITView: View {
             syncPairingFileFileQuietly()
             await loadApps()
         }
-            }
-        }
         .fileImporter(
             isPresented: $isImportingPairingFile,
             allowedContentTypes: [.data, .propertyList],
