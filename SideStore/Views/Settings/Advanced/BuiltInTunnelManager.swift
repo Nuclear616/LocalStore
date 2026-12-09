@@ -247,16 +247,15 @@ final class BuiltInTunnelManager: ObservableObject {
     /// it does not create or replace the VPN provider itself.
     private func startEMProxy() async throws {
         guard !isEMProxyRunning else { return }
-        await bindConnectionConfig()
         let config = ConnectionConfig.shared
         let overrideIP = config.overrideTunnelPeerIp.trimmingCharacters(in: .whitespacesAndNewlines)
         let handshakePeer = !overrideIP.isEmpty ? overrideIP : (config.tunnelPeerIp ?? "")
-        minimuxer.emproxy.setHandshakeClient(
+        Minimuxer.shared.emproxy.setHandshakeClient(
             host: handshakePeer,
             port: AppConstants.Minimuxer.lockdowndPort,
             enabled: !handshakePeer.isEmpty
         )
-        try await minimuxer.emproxy.start(
+        try await Minimuxer.shared.emproxy.start(
             host: AppConstants.Minimuxer.empServerHost,
             port: AppConstants.Minimuxer.empServerPort
         )
@@ -266,10 +265,10 @@ final class BuiltInTunnelManager: ObservableObject {
     private func stopEMProxy() async {
         guard isEMProxyRunning else { return }
         do {
-            try await minimuxer.emproxy.stop()
+            try await Minimuxer.shared.emproxy.stop()
             isEMProxyRunning = false
         } catch {
-            errorMessage = "Couldn't stop EMProxy: \\(error.localizedDescription)"
+            errorMessage = "Couldn't stop EMProxy: \(error.localizedDescription)"
         }
     }
 
