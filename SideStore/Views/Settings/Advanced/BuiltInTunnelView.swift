@@ -10,7 +10,7 @@ struct BuiltInTunnelView: View {
         case .connecting: return "Connecting…"
         case .disconnecting: return "Disconnecting…"
         case .connected: return "Disconnect"
-        default: return "Connect"
+        default: return tunnelManager.backend == .localDevVPN ? "Connect in LocalDevVPN" : "Connect"
         }
     }
 
@@ -69,7 +69,7 @@ struct BuiltInTunnelView: View {
             } header: {
                 Text("Tunnel")
             } footer: {
-                Text("Choose either provider. Disconnect before switching. LocalStore will not modify LocalDevVPN's saved tunnel configuration.")
+                Text("Choose either provider. Disconnect before switching. LocalDevVPN must be started and stopped in its own app because iOS isolates VPN configurations between apps.")
             }
 
             if let errorMessage = tunnelManager.errorMessage {
@@ -101,7 +101,7 @@ struct BuiltInTunnelView: View {
             } header: {
                 Text("Connection features")
             } footer: {
-                Text("The built-in provider still requires a valid Network Extension entitlement and matching provisioning profile. LocalDevVPN mode requires its existing VPN configuration to be installed on this device.")
+                Text("Built-In uses LocalStore’s embedded provider and requires its own authorized Network Extension entitlement and provisioning profile. LocalDevVPN mode uses the same 10.7.0.1 peer expected by StikJIT, but you must connect it in the LocalDevVPN app.")
             }
         }
         .listStyle(.insetGrouped)
