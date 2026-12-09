@@ -18,7 +18,9 @@ final class LocalHTTPConnectProxy {
         queue.async { [weak self] in
             guard let self, self.listener == nil else { return }
             do {
-                let listener = try NWListener(using: .tcp, on: self.port)
+                let parameters = NWParameters.tcp
+                parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(IPv4Address.loopback), port: self.port)
+                let listener = try NWListener(using: parameters, on: self.port)
                 listener.stateUpdateHandler = { [weak self] state in
                     guard let self else { return }
                     switch state {
