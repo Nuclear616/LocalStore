@@ -82,7 +82,7 @@ struct StikJITView: View {
             } header: {
                 Text("Device Setup")
             } footer: {
-                Text("Requirements: iOS 17.4 or later, Developer Mode, a valid RemotePairing file, and a target app signed with get-task-allow. LocalStore tries 127.0.0.1 loopback first, which may work without a VPN. If that endpoint is unreachable, the 10.7.0.1 fallback needs LocalDevVPN or a compatible loopback tunnel. Apple ID sign-in and app signing use direct HTTPS and do not require this tunnel.")
+                Text("Requirements: iOS 17.4 or later, Developer Mode, a valid RemotePairing file, and a target app signed with get-task-allow. StikJIT uses its default Remote Pairing endpoint and port discovery. LocalDevVPN must be connected. Apple ID sign-in and app signing use direct HTTPS and do not require this tunnel.")
             }
 
             Section {
@@ -195,7 +195,7 @@ struct StikJITView: View {
 
     private func syncPairingFile() {
         do {
-            let copied = try StikJITPairingStore.importLocalStorePairingFileIfAvailable()
+            let copied = try StikJITPairingStore.importLocalStorePairingFileIfAvailable(overwriteExisting: true)
             statusMessage = copied ? "Imported LocalStore's RemotePairing file." :
                 (StikJITPairingStore.hasPairingFile ? "Using the saved StikJIT pairing file." : "LocalStore has no RemotePairing file yet.")
         } catch {
