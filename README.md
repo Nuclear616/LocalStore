@@ -10,7 +10,7 @@ It is a community-maintained sideloading app built on the foundations of the ope
 - Sign apps with an Apple ID and a personal development certificate.
 - Refresh installed apps to help keep their signing period from expiring.
 - Import IPA files and manage app signing.
-- Configure pairing, network discovery, and developer services.
+- Configure RemotePairing, network discovery, and developer services. Legacy Lockdown pairing-file support is removed; LocalStore targets iOS 17.4 and later.
 - StikJIT integration for JIT-related workflows.
 - Experimental built-in packet-tunnel connectivity is under active development. The built-in tunnel should be considered experimental until it has been confirmed working on a device with the required Apple entitlements.
 
@@ -30,9 +30,9 @@ A minimum deployment target does not guarantee that every feature works on every
 
 - An iPhone or iPad running iOS/iPadOS 17.4 or later.
 - An Apple ID and a valid signing method to install and refresh apps.
-- Device pairing configured for features that communicate with a connected device.
+- A valid RemotePairing record configured for features that communicate with a connected device. Legacy Lockdown pairing files are not supported.
 - A network connection for signing, provisioning, and app installation tasks.
-- JIT availability depends on the device, iOS version, pairing state, and the JIT workflow being used.
+- JIT availability depends on the device, iOS version, RemotePairing state, and the JIT workflow being used.
 - The built-in packet tunnel is experimental. Building an IPA with the tunnel extension embedded does **not** by itself mean iOS will authorize or activate it. Packet Tunnel use requires the appropriate Apple Network Extension entitlement and provisioning support for the signing identity.
 - Until the built-in tunnel has been verified on-device, keep the existing LocalDevVPN workflow available as a fallback.
 
