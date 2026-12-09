@@ -399,6 +399,23 @@ func safeDebugApp(_ appId: String) async throws {
     try await debugApp(appId)
 }
 
+/// Launch an installed app through Remote Pairing process control and return
+/// the device-assigned PID, matching StikDebug's launch-by-bundle-ID behavior.
+func launchAppForStikJIT(_ bundleId: String) async throws -> Int32 {
+    #if targetEnvironment(simulator)
+    throw OperationError.invalidParameters("Launching a device app for StikJIT is unavailable in the simulator.")
+    #else
+    try await ensureMinimuxerReady()
+    return try await withRemotePairingRetry {
+        let pid = try await minimuxer.gateway.launchApp(bundleId: bundleId)
+        guard pid > 0, pid <= UInt32(Int32.max) else {
+            throw OperationError.invalidParameters("The device returned an invalid process ID: \(pid).")
+        }
+        return Int32(pid)
+    }
+    #endif
+}
+
 func attachDebugger(_ pid: UInt32) async throws {
     defer { debugLog("[SideStore] attachDebugger(pid) completed") }
     #if targetEnvironment(simulator)
