@@ -2,6 +2,33 @@ import Combine
 import Foundation
 import NetworkExtension
 
+enum LocalStoreTunnelBackend: String, CaseIterable, Identifiable {
+    case builtIn
+    case localDevVPN
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .builtIn: return "Built-In"
+        case .localDevVPN: return "LocalDevVPN"
+        }
+    }
+
+    var providerBundleIdentifier: String {
+        switch self {
+        case .builtIn:
+            let appIdentifier = Bundle.main.bundleIdentifier ?? "com.nuclearcorez.SideStore"
+            return "\(appIdentifier).BuiltInTunnelProvider"
+        case .localDevVPN:
+            // Verified from LocalDevVPN's Build.xcconfig:
+            // PRODUCT_BUNDLE_IDENTIFIER = com.jkcoxson.LocalDevVPN
+            // TUNNEL_BUNDLE_IDENTIFIER = $(PRODUCT_BUNDLE_IDENTIFIER).TunnelProv
+            return "com.jkcoxson.LocalDevVPN.TunnelProv"
+        }
+    }
+}
+
 @MainActor
 final class BuiltInTunnelManager: ObservableObject {
     static let shared = BuiltInTunnelManager()
@@ -9,17 +36,14 @@ final class BuiltInTunnelManager: ObservableObject {
     @Published private(set) var status: NEVPNStatus = .disconnected
     @Published private(set) var isBusy = false
     @Published var errorMessage: String?
+    @Published private(set) var backend: LocalStoreTunnelBackend =
+        LocalStoreTunnelBackend(rawValue: UserDefaults.standard.string(forKey: "LocalStore.TunnelBackend") ?? "") ?? .builtIn
 
     private var tunnelManager: NETunnelProviderManager?
     private var statusObserver: NSObjectProtocol?
 
     private let interfaceAddress = "10.7.1.1/32"
     private let peerAddress = "10.7.0.1/32"
-
-    private var providerBundleIdentifier: String {
-        let appIdentifier = Bundle.main.bundleIdentifier ?? "com.nuclearcorez.SideStore"
-        return "\(appIdentifier).BuiltInTunnelProvider"
-    }
 
     private init() {
         statusObserver = NotificationCenter.default.addObserver(
@@ -39,26 +63,17 @@ final class BuiltInTunnelManager: ObservableObject {
         }
     }
 
-    var isConnected: Bool {
-        status == .connected
-    }
+    var isConnected: Bool { status == .connected }
 
     var statusTitle: String {
         switch status {
-        case .invalid:
-            return "Not configured"
-        case .disconnected:
-            return "Disconnected"
-        case .connecting:
-            return "Connecting…"
-        case .connected:
-            return "Connected"
-        case .reasserting:
-            return "Reconnecting…"
-        case .disconnecting:
-            return "Disconnecting…"
-        @unknown default:
-            return "Unknown"
+        case .invalid: return "Not configured"
+        case .disconnected: return backend == .localDevVPN && tunnelManager == nil ? "LocalDevVPN not found" : "Disconnected"
+        case .connecting: return "Connecting…"
+        case .connected: return "Connected"
+        case .reasserting: return "Reconnecting…"
+        case .disconnecting: return "Disconnecting…"
+        @unknown default: return "Unknown"
         }
     }
 
@@ -66,11 +81,23 @@ final class BuiltInTunnelManager: ObservableObject {
         !isBusy && status != .connecting && status != .disconnecting && status != .reasserting
     }
 
+    func selectBackend(_ newBackend: LocalStoreTunnelBackend) async {
+        guard backend != newBackend else { return }
+        guard status != .connected && status != .connecting && status != .reasserting && status != .disconnecting else {
+            errorMessage = "Disconnect the active tunnel before switching providers."
+            return
+        }
+        backend = newBackend
+        UserDefaults.standard.set(newBackend.rawValue, forKey: "LocalStore.TunnelBackend")
+        errorMessage = nil
+        await refresh()
+    }
+
     func refresh() async {
         do {
             let managers = try await Self.loadAllManagers()
             tunnelManager = managers.first { manager in
-                (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+                (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == backend.providerBundleIdentifier
             }
             status = tunnelManager?.connection.status ?? .disconnected
         } catch {
@@ -79,11 +106,7 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     func toggleConnection() async {
-        if status == .connected {
-            await disconnect()
-        } else {
-            await connect()
-        }
+        if status == .connected { await disconnect() } else { await connect() }
     }
 
     func connect() async {
@@ -95,12 +118,10 @@ final class BuiltInTunnelManager: ObservableObject {
         do {
             let manager = try await configuredManager()
             tunnelManager = manager
-
             if manager.connection.status == .connected {
                 status = .connected
                 return
             }
-
             try await Self.save(manager)
             try await Self.reload(manager)
             try manager.connection.startVPNTunnel()
@@ -130,18 +151,25 @@ final class BuiltInTunnelManager: ObservableObject {
 
     private func configuredManager() async throws -> NETunnelProviderManager {
         let managers = try await Self.loadAllManagers()
-        let manager = managers.first { candidate in
-            (candidate.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
-        } ?? NETunnelProviderManager()
+        let existing = managers.first { candidate in
+            (candidate.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == backend.providerBundleIdentifier
+        }
 
+        if backend == .localDevVPN {
+            guard let existing else { throw TunnelError.localDevVPNNotConfigured }
+            // Do not rewrite LocalDevVPN's provider configuration. Its own app
+            // owns those preferences, including user-selected tunnel addresses.
+            return existing
+        }
+
+        let manager = existing ?? NETunnelProviderManager()
         let tunnelProtocol = (manager.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
-        tunnelProtocol.providerBundleIdentifier = providerBundleIdentifier
+        tunnelProtocol.providerBundleIdentifier = backend.providerBundleIdentifier
         tunnelProtocol.serverAddress = "LocalStore local device tunnel"
         tunnelProtocol.providerConfiguration = [
-            "TunnelInterfaceAddress": interfaceAddress,
-            "TunnelPeerAddress": peerAddress
+            "TunnelIfaceIP": interfaceAddress,
+            "TunnelPeerIP": peerAddress
         ]
-
         manager.protocolConfiguration = tunnelProtocol
         manager.localizedDescription = "LocalStore Built-In Tunnel"
         manager.isEnabled = true
@@ -152,11 +180,8 @@ final class BuiltInTunnelManager: ObservableObject {
     private static func loadAllManagers() async throws -> [NETunnelProviderManager] {
         try await withCheckedThrowingContinuation { continuation in
             NETunnelProviderManager.loadAllFromPreferences { managers, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: managers ?? [])
-                }
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume(returning: managers ?? []) }
             }
         }
     }
@@ -164,11 +189,8 @@ final class BuiltInTunnelManager: ObservableObject {
     private static func save(_ manager: NETunnelProviderManager) async throws {
         try await withCheckedThrowingContinuation { continuation in
             manager.saveToPreferences { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume() }
             }
         }
     }
@@ -176,20 +198,25 @@ final class BuiltInTunnelManager: ObservableObject {
     private static func reload(_ manager: NETunnelProviderManager) async throws {
         try await withCheckedThrowingContinuation { continuation in
             manager.loadFromPreferences { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
-                }
+                if let error { continuation.resume(throwing: error) }
+                else { continuation.resume() }
             }
         }
     }
 
     private static func friendlyMessage(for error: Error) -> String {
+        if let error = error as? TunnelError { return error.localizedDescription }
         let nsError = error as NSError
         if nsError.domain == NEVPNErrorDomain {
-            return "iOS couldn't start the built-in tunnel (\(nsError.localizedDescription)). Check that this app's signing profile permits the Network Extension entitlement."
+            return "iOS couldn't start this tunnel (\(nsError.localizedDescription)). Check that its provider and signing profile include the Packet Tunnel entitlement."
         }
         return "Couldn't connect: \(error.localizedDescription)"
+    }
+
+    private enum TunnelError: LocalizedError {
+        case localDevVPNNotConfigured
+        var errorDescription: String? {
+            "LocalDevVPN's tunnel configuration wasn't found. Install and connect LocalDevVPN once, then return here and refresh."
+        }
     }
 }
