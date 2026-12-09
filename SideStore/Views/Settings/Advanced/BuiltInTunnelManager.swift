@@ -68,7 +68,7 @@ final class BuiltInTunnelManager: ObservableObject {
     var statusTitle: String {
         switch status {
         case .invalid: return "Not configured"
-        case .disconnected: return backend == .localDevVPN && tunnelManager == nil ? "LocalDevVPN not found" : "Disconnected"
+        case .disconnected: return backend == .localDevVPN ? "Use LocalDevVPN app" : "Disconnected"
         case .connecting: return "Connecting…"
         case .connected: return "Connected"
         case .reasserting: return "Reconnecting…"
@@ -94,6 +94,14 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     func refresh() async {
+        if backend == .localDevVPN {
+            // iOS scopes VPN configurations to the app that created them.
+            // The user connects LocalDevVPN in its own app; StikJIT uses the same peer endpoint.
+            tunnelManager = nil
+            status = .disconnected
+            errorMessage = nil
+            return
+        }
         do {
             let managers = try await Self.loadAllManagers()
             tunnelManager = managers.first { manager in
@@ -111,6 +119,10 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func connect() async {
         guard !isBusy else { return }
+        if backend == .localDevVPN {
+            errorMessage = "Open LocalDevVPN and connect its tunnel there. Then return to LocalStore; StikJIT uses the same 10.7.0.1 device endpoint."
+            return
+        }
         isBusy = true
         errorMessage = nil
         defer { isBusy = false }
@@ -134,6 +146,10 @@ final class BuiltInTunnelManager: ObservableObject {
 
     func disconnect() async {
         guard !isBusy else { return }
+        if backend == .localDevVPN {
+            errorMessage = "Disconnect LocalDevVPN from its own app. iOS does not let LocalStore stop another app's VPN configuration."
+            return
+        }
         isBusy = true
         errorMessage = nil
         defer { isBusy = false }
