@@ -21,11 +21,9 @@ provider_entitlements ||= group.new_file("BuiltInTunnelExtension.entitlements")
 provider.source_build_phase.add_file_reference(provider_source) unless
   provider.source_build_phase.files_references.include?(provider_source)
 
-host_group = project.main_group.groups.find { |item| item.display_name == "SideStore" }
-abort "SideStore source group was not found" unless host_group
-advanced_group = host_group.groups.find { |item| item.display_name == "Views" }
-abort "SideStore Views group was not found" unless advanced_group
-# The host source tree is synchronized, so BuiltInTunnelManager.swift is compiled automatically.
+# SideStore is a PBXFileSystemSynchronizedRootGroup, not a PBXGroup.
+# Its Swift sources (including BuiltInTunnelManager.swift) are compiled automatically
+# by the LocalStore target, so no manual source-phase entry is needed.
 
 embed = host.copy_files_build_phases.find { |phase| phase.name == "Embed Foundation Extensions" }
 embed ||= host.new_copy_files_build_phase("Embed Foundation Extensions")
