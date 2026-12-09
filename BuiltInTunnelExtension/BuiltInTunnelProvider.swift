@@ -2,49 +2,58 @@ import Darwin
 import Foundation
 import NetworkExtension
 
-/// Local-only packet reflector used by LocalStore for StikJIT device traffic.
-/// It does not connect to a remote VPN server or install a default internet route.
+/// LocalDevVPN-compatible packet tunnel used for StikJIT's Remote Pairing path.
+/// It deliberately installs only the configured peer route; internet traffic
+/// (including Apple signing and provisioning requests) stays on Wi-Fi/cellular.
 final class BuiltInTunnelProvider: NEPacketTunnelProvider {
-    private let interfaceAddress = "10.7.1.1"
-    private let peerAddress = "10.7.0.1"
-    private let subnetMask = "255.255.255.255"
+    private let defaultInterfaceAddress = "10.7.1.1/32"
+    private let defaultPeerAddress = "10.7.0.1/32"
 
     override func startTunnel(
         options: [String: NSObject]?,
         completionHandler: @escaping (Error?) -> Void
     ) {
-        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: peerAddress)
-        let ipv4 = NEIPv4Settings(
-            addresses: [interfaceAddress],
-            subnetMasks: [subnetMask]
-        )
+        let configuration =
+            (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration ?? [:]
+        let interfaceCIDR = (options?["TunnelIfaceIP"] as? String)
+            ?? (configuration["TunnelIfaceIP"] as? String)
+            ?? defaultInterfaceAddress
+        let peerCIDR = (options?["TunnelPeerIP"] as? String)
+            ?? (configuration["TunnelPeerIP"] as? String)
+            ?? defaultPeerAddress
 
-        // Only route the local RSD peer address through this provider.
-        // All other IPv4 traffic, including internet and Apple signing traffic,
-        // remains on the device's normal Wi-Fi or cellular connection.
-        ipv4.includedRoutes = [
-            NEIPv4Route(destinationAddress: peerAddress, subnetMask: subnetMask)
-        ]
-        ipv4.excludedRoutes = [.default()]
-        settings.ipv4Settings = ipv4
-
-        setTunnelNetworkSettings(settings) { [weak self] error in
-            guard let self else {
-                completionHandler(NSError(
-                    domain: "LocalStore.BuiltInTunnel",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Tunnel provider was released during startup."]
-                ))
-                return
+        do {
+            let interface = try IPv4CIDR(interfaceCIDR)
+            let peer = try IPv4CIDR(peerCIDR)
+            guard interface.address != peer.address else {
+                throw TunnelConfigurationError.invalid("The tunnel interface and peer addresses must be different.")
             }
 
-            guard error == nil else {
-                completionHandler(error)
-                return
-            }
+            let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: peer.address)
+            let ipv4 = NEIPv4Settings(
+                addresses: [interface.address],
+                subnetMasks: [interface.subnetMask]
+            )
+            ipv4.includedRoutes = [
+                NEIPv4Route(destinationAddress: peer.address, subnetMask: peer.subnetMask)
+            ]
+            ipv4.excludedRoutes = [.default()]
+            settings.ipv4Settings = ipv4
 
-            self.readNextPacketBatch()
-            completionHandler(nil)
+            setTunnelNetworkSettings(settings) { [weak self] error in
+                guard let self else {
+                    completionHandler(TunnelConfigurationError.invalid("The tunnel provider stopped during startup."))
+                    return
+                }
+                guard error == nil else {
+                    completionHandler(error)
+                    return
+                }
+                self.readNextPacketBatch()
+                completionHandler(nil)
+            }
+        } catch {
+            completionHandler(error)
         }
     }
 
@@ -55,50 +64,69 @@ final class BuiltInTunnelProvider: NEPacketTunnelProvider {
         completionHandler()
     }
 
+    /// Mirrors LocalDevVPN's packet behavior: swap IPv4 source/destination
+    /// addresses and write the modified packets back to the virtual interface.
+    /// This is the peer reflector StikJIT expects, not a general-purpose VPN.
     private func readNextPacketBatch() {
         packetFlow.readPackets { [weak self] packets, protocols in
             guard let self else { return }
+            var modifiedPackets = packets
 
-            var reflectedPackets: [Data] = []
-            reflectedPackets.reserveCapacity(packets.count)
-
-            for (index, packet) in packets.enumerated() {
+            for index in modifiedPackets.indices {
                 guard index < protocols.count,
                       protocols[index].int32Value == AF_INET,
-                      let reflected = Self.reflectIPv4Packet(packet) else {
-                    continue
+                      modifiedPackets[index].count >= 20 else { continue }
+                modifiedPackets[index].withUnsafeMutableBytes { rawBuffer in
+                    guard let base = rawBuffer.baseAddress,
+                          rawBuffer.count >= 20 else { return }
+                    let words = base.assumingMemoryBound(to: UInt32.self)
+                    let source = words[3]
+                    words[3] = words[4]
+                    words[4] = source
                 }
-                reflectedPackets.append(reflected)
             }
 
-            if !reflectedPackets.isEmpty {
-                let ipv4Protocol = NSNumber(value: AF_INET)
-                _ = self.packetFlow.writePackets(
-                    reflectedPackets,
-                    withProtocols: Array(repeating: ipv4Protocol, count: reflectedPackets.count)
-                )
+            if !modifiedPackets.isEmpty {
+                self.packetFlow.writePackets(modifiedPackets, withProtocols: protocols)
             }
-
             self.readNextPacketBatch()
         }
     }
+}
 
-    /// Reflects a local IPv4 packet by swapping its source and destination.
-    /// Swapping the address words preserves the IPv4 and transport pseudo-header
-    /// checksums, so the packet can be delivered back to the originating socket.
-    private static func reflectIPv4Packet(_ packet: Data) -> Data? {
-        guard packet.count >= 20 else { return nil }
+private struct IPv4CIDR {
+    let address: String
+    let prefix: Int
+    let subnetMask: String
 
-        var bytes = [UInt8](packet)
-        guard bytes[0] >> 4 == 4 else { return nil }
-
-        let headerLength = Int(bytes[0] & 0x0F) * 4
-        guard headerLength >= 20, bytes.count >= headerLength else { return nil }
-
-        for offset in 0..<4 {
-            bytes.swapAt(12 + offset, 16 + offset)
+    init(_ value: String) throws {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2,
+              let prefix = Int(parts[1]),
+              (0...32).contains(prefix) else {
+            throw TunnelConfigurationError.invalid("Invalid IPv4 CIDR value: \(value)")
         }
+        let octets = parts[0].split(separator: ".", omittingEmptySubsequences: false)
+        guard octets.count == 4,
+              octets.allSatisfy({ UInt8($0) != nil }) else {
+            throw TunnelConfigurationError.invalid("Invalid IPv4 address: \(parts[0])")
+        }
+        self.address = String(parts[0])
+        self.prefix = prefix
+        let mask: UInt32 = prefix == 0 ? 0 : (prefix == 32 ? UInt32.max : UInt32.max << (32 - prefix))
+        self.subnetMask = [
+            (mask >> 24) & 255,
+            (mask >> 16) & 255,
+            (mask >> 8) & 255,
+            mask & 255
+        ].map(String.init).joined(separator: ".")
+    }
+}
 
-        return Data(bytes)
+private enum TunnelConfigurationError: LocalizedError {
+    case invalid(String)
+    var errorDescription: String? {
+        if case .invalid(let message) = self { return message }
+        return "Invalid tunnel configuration."
     }
 }
