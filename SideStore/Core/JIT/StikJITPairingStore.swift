@@ -31,7 +31,10 @@ enum StikJITPairingStore {
     /// Lockdown pairing records are intentionally not copied: StikJIT needs
     /// the RemotePairing record used by the iOS 17.4+ flow.
     @discardableResult
-    static func importLocalStorePairingFileIfAvailable() throws -> Bool {
+    static func importLocalStorePairingFileIfAvailable(overwriteExisting: Bool = false) throws -> Bool {
+        // Preserve a pairing file explicitly imported by the user (for example,
+        // one generated with idevice_pair) during automatic view startup.
+        guard overwriteExisting || !hasPairingFile else { return false }
         let localStoreURL = PairingFileManager.shared.pairingFileURL(for: .rppairing)
         guard FileManager.default.fileExists(atPath: localStoreURL.path) else {
             return false
