@@ -125,7 +125,7 @@ struct StikJITView: View {
                                         .font(.caption2.monospaced())
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
-                                    Text(app.processID == nil ? "Not running · open app first" : "\(app.script).js · PID \(app.processID!)")
+                                    Text(app.script + ".js · Tap to launch and enable").js · PID \(app.processID!)")
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                 }
@@ -147,13 +147,13 @@ struct StikJITView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || app.processID == nil || StikJITHelperClient.unavailableReason != nil)
+                        .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || StikJITHelperClient.unavailableReason != nil)
                     }
                 }
             } header: {
                 Text("Installed Apps")
             } footer: {
-                Text("Apps must be signed with get-task-allow and support the selected JIT script. On iOS 26 and later, apps also need the JIT26 breakpoint protocol; the universal script cannot add that support to an arbitrary app.")
+                Text("Tap Enable JIT to launch the selected app through Remote Pairing, obtain its device-side process ID, and run the selected script. Apps must be signed with get-task-allow and support the selected JIT script. On iOS 26 and later, apps also need the JIT26 breakpoint protocol.")
             }
         }
         .listStyle(.insetGrouped)
@@ -169,7 +169,6 @@ struct StikJITView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
-                refreshRunningApps()
                 do {
                     try await Task.sleep(nanoseconds: 2_000_000_000)
                 } catch {
@@ -244,8 +243,7 @@ struct StikJITView: View {
                 let name = app.name
                 let bundleID = app.resignedBundleIdentifier
                 let script = Self.scriptName(for: name)
-                let pid = StikJITProcessFinder.processID(forBundleIdentifier: bundleID)
-                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script, processID: pid))
+                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script, processID: nil))
             }
             apps = items
         } catch {
@@ -258,14 +256,7 @@ struct StikJITView: View {
     // not guess script compatibility from an app's display name.
     private static func scriptName(for appName: String) -> String { "universal" }
 
-    private func refreshRunningApps() {
-        apps = apps.map { app in
-            var updated = app
-            updated.processID = StikJITProcessFinder.processID(forBundleIdentifier: app.bundleIdentifier)
-            return updated
-        }
-    }
-
+    // PID discovery happens on demand through Remote Pairing process control.
     private func prepareDevice() {
         guard StikJITPairingStore.hasPairingFile else {
             operationError = "Import or sync a RemotePairing file first."
@@ -308,8 +299,10 @@ struct StikJITView: View {
         statusMessage = "Enabling JIT for \(app.name)…"
         Task {
             do {
-                guard let pid = app.processID else {
-                    throw NSError(domain: "LocalStore.StikJIT", code: 13, userInfo: [NSLocalizedDescriptionKey: "Open this app first, return to LocalStore, and tap Enable JIT again."])
+                statusMessage = "Launching \(app.name) through Remote Pairing…"
+                let pid = try await launchAppForStikJIT(app.bundleIdentifier)
+                if let index = apps.firstIndex(where: { $0.id == app.id }) {
+                    apps[index].processID = pid
                 }
                 let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
                 let request = StikJITHelperRequest.enable(
@@ -318,7 +311,7 @@ struct StikJITView: View {
                     script: app.script,
                     forceScript: forceScript
                 )
-                statusMessage = "Running \(app.script).js for \(app.name)…"
+                statusMessage = "Launched \(app.name) (PID \(pid)). Running \(app.script).js…"
                 let response = try await send(request)
                 txmPresent = response.txmPresent
                 guard response.success else {
