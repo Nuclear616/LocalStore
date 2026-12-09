@@ -37,7 +37,7 @@ if api_addition not in api:
         fail("Could not find DeviceGatewayAPI.debugApp declaration.")
     api = api.replace(api_marker, api_addition + api_marker, 1)
 
-api_extension_marker = "public extension DeviceGatewayAPI {\\n"
+api_extension_marker = "public extension DeviceGatewayAPI {\n"
 api_default_extension = """public extension DeviceGatewayAPI {
     func launchApp(bundleId: String) async throws -> UInt32 {
         throw DeviceGatewayError(.unsupportedOperation,
