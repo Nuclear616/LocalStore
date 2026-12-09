@@ -13,9 +13,18 @@ It is a community-maintained sideloading app built on the foundations of the ope
 - Configure pairing, network discovery, and developer services.
 - Experimental built-in connectivity and JIT-related integrations are under active development.
 
+## Supported iOS versions
+
+- **Minimum supported version: iOS 17.4**
+- **Supported: iOS 17.4 and later**
+- iOS 17.0–17.3 and all iOS 16 versions are not supported.
+- Compatibility with future iOS releases depends on the APIs and dependencies used by each build.
+
+The deployment target is set to iOS 17.4 across the app's Xcode targets. A successful build does not guarantee every feature has been device-tested on every supported iOS release.
+
 ## Requirements
 
-- iOS version supported by the current build.
+- iOS 17.4 or later.
 - An Apple ID for signing.
 - A valid pairing configuration for features that require device communication.
 
