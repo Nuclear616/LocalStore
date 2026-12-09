@@ -48,7 +48,7 @@ struct BuiltInTunnelView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    Button {
+                    SwiftUI.Button {
                         Task { await tunnelManager.toggleConnection() }
                     } label: {
                         HStack(spacing: 9) {
