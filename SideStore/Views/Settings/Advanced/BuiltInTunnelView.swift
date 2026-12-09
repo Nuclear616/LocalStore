@@ -2,6 +2,8 @@ import SwiftUI
 
 struct BuiltInTunnelView: View {
     @StateObject private var tunnelManager = BuiltInTunnelManager.shared
+    @State private var interfaceAddress = "10.7.1.1/32"
+    @State private var peerAddress = "10.7.0.1/32"
 
     private let crimson = Color(red: 0.95, green: 0.05, blue: 0.16)
 
@@ -85,13 +87,26 @@ struct BuiltInTunnelView: View {
             Section {
                 LabeledContent("Status", value: tunnelManager.statusTitle)
                 LabeledContent("Provider", value: tunnelManager.backend.title)
-                LabeledContent("Interface", value: "10.7.1.1/32")
-                LabeledContent("Device peer", value: "10.7.0.1/32")
-                LabeledContent("Routing", value: "Local device only")
+                TextField("Interface CIDR", text: $interfaceAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.numbersAndPunctuation)
+                TextField("Device peer CIDR", text: $peerAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.numbersAndPunctuation)
+                Button("Save Connection Configuration") {
+                    tunnelManager.updateConnectionConfiguration(
+                        interfaceAddress: interfaceAddress,
+                        peerAddress: peerAddress
+                    )
+                }
+                .disabled(tunnelManager.status == .connected || tunnelManager.status == .connecting || tunnelManager.status == .reasserting)
+                LabeledContent("Routing", value: "Configured device peer only")
             } header: {
                 Text("Connection details")
             } footer: {
-                Text("Both providers use LocalDevVPN's established TunnelIfaceIP and TunnelPeerIP configuration keys. The device peer route is local-only; Apple signing and other internet traffic continue over normal Wi-Fi or cellular.")
+                Text("These values are saved in LocalStore and passed to the embedded provider using LocalDevVPN's TunnelIfaceIP and TunnelPeerIP keys. Disconnect before changing them. LocalDevVPN's separate app keeps its own configuration; matching values there are required when switching providers. Apple signing and other internet traffic remain on normal Wi-Fi or cellular.")
             }
 
             Section {
@@ -107,6 +122,10 @@ struct BuiltInTunnelView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Built-In Tunnel")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await tunnelManager.refresh() }
+        .task {
+            interfaceAddress = tunnelManager.interfaceAddress
+            peerAddress = tunnelManager.peerAddress
+            await tunnelManager.refresh()
+        }
     }
 }
