@@ -210,7 +210,7 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
             case .pairingMissing:
                 return "Import a valid RemotePairing file before using StikJIT."
             case .targetMissing:
-                return "The selected app is not running. Open it and try again."
+                return "Remote Pairing did not provide a valid process ID for the selected app."
             }
         }
     }
