@@ -1,70 +1,117 @@
 import SwiftUI
 
 struct BuiltInTunnelView: View {
+    @StateObject private var tunnelManager = BuiltInTunnelManager.shared
+
     private let crimson = Color(red: 0.95, green: 0.05, blue: 0.16)
+
+    private var statusColor: Color {
+        tunnelManager.isConnected ? .green : .secondary
+    }
+
+    private var buttonTitle: String {
+        switch tunnelManager.status {
+        case .connecting:
+            return "Connecting…"
+        case .disconnecting:
+            return "Disconnecting…"
+        case .connected:
+            return "Disconnect"
+        default:
+            return "Connect"
+        }
+    }
 
     var body: some View {
         List {
             Section {
-                HStack(spacing: 12) {
-                    Image(systemName: "network.badge.shield.half.filled")
-                        .font(.system(size: 28, weight: .medium))
-                        .foregroundStyle(crimson)
-                        .frame(width: 44, height: 44)
-                        .background(crimson.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                VStack(spacing: 18) {
+                    ZStack {
+                        Circle()
+                            .fill((tunnelManager.isConnected ? Color.green : crimson).opacity(0.13))
+                            .frame(width: 92, height: 92)
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Built-In Tunnel")
-                            .font(.headline)
-                        Text("VPN service not installed")
+                        Image(systemName: tunnelManager.isConnected ? "network" : "network.slash")
+                            .font(.system(size: 38, weight: .medium))
+                            .foregroundStyle(tunnelManager.isConnected ? Color.green : crimson)
+                    }
+
+                    VStack(spacing: 5) {
+                        Text(tunnelManager.statusTitle)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.primary)
+
+                        Text("Local device tunnel")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Image(systemName: "circle.dashed")
-                        .foregroundStyle(.secondary)
+
+                    Button {
+                        Task {
+                            await tunnelManager.toggleConnection()
+                        }
+                    } label: {
+                        HStack(spacing: 9) {
+                            if tunnelManager.isBusy || tunnelManager.status == .connecting || tunnelManager.status == .disconnecting {
+                                ProgressView()
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: tunnelManager.isConnected ? "stop.fill" : "power")
+                            }
+
+                            Text(buttonTitle)
+                                .fontWeight(.semibold)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(tunnelManager.isConnected ? .red : crimson)
+                    .disabled(!tunnelManager.canToggle)
                 }
-                .padding(.vertical, 6)
-            } footer: {
-                Text("This section will manage LocalStore's own tunnel, replacing the need to keep a separate LocalDevVPN app running.")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+            }
+
+            if let errorMessage = tunnelManager.errorMessage {
+                Section {
+                    Label {
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
+                }
             }
 
             Section {
-                Label("Status", systemImage: "power")
-                HStack {
-                    Text("Connection")
-                    Spacer()
-                    Text("Not available")
-                        .foregroundStyle(.secondary)
-                }
-                HStack {
-                    Text("Tunnel address")
-                    Spacer()
-                    Text("—")
-                        .foregroundStyle(.secondary)
-                }
+                LabeledContent("Status", value: tunnelManager.statusTitle)
+                LabeledContent("Interface", value: "10.7.1.1/32")
+                LabeledContent("Device peer", value: "10.7.0.1/32")
+                LabeledContent("Routing", value: "Local device only")
             } header: {
-                Text("Tunnel")
-            }
-
-            Section {
-                Label("Packet Tunnel extension", systemImage: "app.extension")
-                Label("Network Extension entitlement", systemImage: "checkmark.shield")
-                Label("Matching provisioning profile", systemImage: "person.badge.key")
-            } header: {
-                Text("Setup required")
+                Text("Connection details")
             } footer: {
-                Text("A real VPN cannot be started from the main app alone. LocalStore needs an embedded Network Extension Packet Tunnel target, the Apple Network Extension entitlement, and provisioning that authorizes it. Connect controls will appear after those pieces are implemented and verified.")
+                Text("Only the local device peer address is routed through this tunnel. Apple signing requests and other internet traffic continue over your normal Wi-Fi or cellular connection.")
             }
 
             Section {
-                Text("StikJIT remains separate and continues to use the currently connected LocalDevVPN until the built-in tunnel is ready.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Label("One-tap connection", systemImage: "hand.tap")
+                Label("iOS-managed background tunnel", systemImage: "app.badge.checkmark")
+                Label("Wi-Fi and cellular internet remain available", systemImage: "antenna.radiowaves.left.and.right")
+            } header: {
+                Text("Built into LocalStore")
+            } footer: {
+                Text("The first connection requires iOS to approve and save the VPN configuration. The app and embedded provider must be signed with a provisioning profile that includes Apple's Packet Tunnel entitlement. If that entitlement is unavailable, iOS will reject activation.")
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Built-In Tunnel")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await tunnelManager.refresh()
+        }
     }
 }
