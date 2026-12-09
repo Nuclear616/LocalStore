@@ -95,7 +95,7 @@ struct BuiltInTunnelView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.numbersAndPunctuation)
-                Button("Save Connection Configuration") {
+                SwiftUI.Button("Save Connection Configuration") {
                     tunnelManager.updateConnectionConfiguration(
                         interfaceAddress: interfaceAddress,
                         peerAddress: peerAddress
