@@ -32,6 +32,28 @@ These components and their requirements may vary by feature and supported device
 - Rustup for building Rust-based components
 - A supported iOS device and the required Apple account, pairing, and permissions for the sideloading features being used
 
+## Supported iOS versions
+
+| iOS version | Support |
+| --- | --- |
+| **iOS 17.4 and later** | Minimum supported range; compatibility may vary by release |
+| iOS 17.0–17.3 | Not supported |
+| iOS 16 and earlier | Not supported |
+
+**Minimum deployment target: iOS 17.4.** Builds from the current development line are intended for iOS 17.4 or later. Do not expect builds targeting this line to install or run on iOS 17.0–17.3 or iOS 16.
+
+A minimum deployment target does not guarantee that every feature works on every later iOS release. Newer iOS versions may introduce changes that require additional compatibility work.
+
+## Requirements and feature notes
+
+- A supported iPhone or iPad running iOS/iPadOS 17.4 or later.
+- An Apple ID and a valid signing method to install and refresh apps.
+- Device pairing configured for features that communicate with a connected device.
+- A network connection for signing, provisioning, and app installation tasks.
+- JIT availability depends on the device, iOS version, pairing state, and the JIT workflow being used.
+- Built-in packet-tunnel functionality is experimental and must be confirmed on a physical device. Embedding the tunnel extension in an IPA does **not** by itself mean iOS will authorize or activate it; Packet Tunnel use requires the appropriate Apple Network Extension entitlement and provisioning support.
+- Keep the existing LocalDevVPN workflow available as a fallback until the built-in tunnel is verified on-device.
+
 ## Contributing
 
 Please see [CONTRIBUTING.md](./CONTRIBUTING.md).
