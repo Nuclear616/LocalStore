@@ -35,7 +35,6 @@ class InsetGroupTableViewCell: UITableViewCell
     
     private let separatorView = UIView()
     private let insetView = UIView()
-    private let glassEffectView = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterialDark))
     
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?)
     {
@@ -65,19 +64,6 @@ class InsetGroupTableViewCell: UITableViewCell
         self.insetView.layer.masksToBounds = true
         self.insetView.layer.cornerRadius = 18
         self.insetView.layer.cornerCurve = .continuous
-        self.glassEffectView.translatesAutoresizingMaskIntoConstraints = false
-        self.glassEffectView.isUserInteractionEnabled = false
-        // A subtle translucent tint keeps the glass treatment visibly distinct
-        // even when the table background behind the blur is nearly black.
-        self.glassEffectView.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.075)
-        self.insetView.addSubview(self.glassEffectView)
-        NSLayoutConstraint.activate([
-            self.glassEffectView.leadingAnchor.constraint(equalTo: self.insetView.leadingAnchor),
-            self.glassEffectView.trailingAnchor.constraint(equalTo: self.insetView.trailingAnchor),
-            self.glassEffectView.topAnchor.constraint(equalTo: self.insetView.topAnchor),
-            self.glassEffectView.bottomAnchor.constraint(equalTo: self.insetView.bottomAnchor)
-        ])
-        NotificationCenter.default.addObserver(self, selector: #selector(liquidGlassPreferenceChanged), name: Notification.Name("SideStoreThemeDidChangeNotification"), object: nil)
         self.insetView.layer.borderWidth = 1
         self.insetView.layer.borderColor = UIColor(red: 0.95, green: 0.08, blue: 0.19, alpha: 0.16).cgColor
         
@@ -135,11 +121,6 @@ class InsetGroupTableViewCell: UITableViewCell
 
 private extension InsetGroupTableViewCell
 {
-    @objc func liquidGlassPreferenceChanged()
-    {
-        self.update()
-    }
-
     func update()
     {
         switch self.style
@@ -161,13 +142,7 @@ private extension InsetGroupTableViewCell
             self.separatorView.isHidden = true
         }
         
-        let liquidGlassEnabled = ThemeManager.shared.isLiquidGlassEnabled
-        self.glassEffectView.isHidden = !liquidGlassEnabled
-        self.glassEffectView.alpha = liquidGlassEnabled ? 1 : 0
-        if liquidGlassEnabled {
-            self.insetView.backgroundColor = UIColor(red: 0.12, green: 0.12, blue: 0.14, alpha: 0.42)
-            self.insetView.layer.borderColor = UIColor.white.withAlphaComponent(0.13).cgColor
-        } else if self.isSelectable && (self.isHighlighted || self.isSelected) {
+        if self.isSelectable && (self.isHighlighted || self.isSelected) {
             self.insetView.backgroundColor = UIColor(red: 0.20, green: 0.055, blue: 0.075, alpha: 1)
             self.insetView.layer.borderColor = UIColor(red: 0.95, green: 0.08, blue: 0.19, alpha: 0.16).cgColor
         } else {
