@@ -77,7 +77,8 @@ extension SettingsViewController
         case sendFeedback           // row 0 - Send Feedback
         case refreshAttempts        // row 1 - View Refresh Attempts
         case stikJIT                 // row 2 - Built-in StikJIT
-        case pairingFileManagement  // row 3 - Pairing File Management
+        case builtInTunnel          // row 3 - Built-In Tunnel
+        case pairingFileManagement  // row 4 - Pairing File Management
         case anisetteServers        // row 4 - Anisette Servers
         case connectionConfig       // row 5 - Connection Configuration
         case networkDiscovery       // row 6 - Network Discovery
@@ -90,7 +91,7 @@ extension SettingsViewController
         static var allCases: [AdvancedSettingsRow] {
             // StikJIT is the first Advanced Settings entry. Legacy SideJITServer
             // diagnostics remain hidden; compatible repositories can still be added manually.
-            var rows: [AdvancedSettingsRow] = [.stikJIT, .pairingFileManagement]
+            var rows: [AdvancedSettingsRow] = [.stikJIT, .builtInTunnel, .pairingFileManagement]
             if !UserDefaults.standard.useOnDeviceAnisette {
                 rows.append(.anisetteServers)
             }
@@ -1281,6 +1282,17 @@ extension SettingsViewController
                 self.navigationController?.pushViewController(vc, animated: true)
                 self.tableView.deselectRow(at: indexPath, animated: true)
                 
+            case .builtInTunnel:
+                let tunnelView = BuiltInTunnelView()
+                let vc = UIHostingController(rootView: tunnelView)
+                #if !os(tvOS)
+                let appearance = ThemeManager.shared.navigationBarAppearance()
+                vc.navigationItem.scrollEdgeAppearance = appearance
+                vc.navigationItem.standardAppearance = appearance
+                #endif
+                self.navigationController?.pushViewController(vc, animated: true)
+                self.tableView.deselectRow(at: indexPath, animated: true)
+
             case .pairingFileManagement:
                 let pairingView = PairingFileManagementView()
                 let vc = UIHostingController(rootView: pairingView)
