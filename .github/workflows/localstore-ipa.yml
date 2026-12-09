@@ -43,6 +43,9 @@ jobs:
           git merge-base --is-ancestor "$ALPHA_BASE" HEAD
           echo "Verified: LocalStore descends from SideStore 0.7.0-alpha ($ALPHA_BASE)"
           test "$(grep '^MARKETING_VERSION' Build.xcconfig | cut -d' ' -f3)" = "0.7.0"
+          ORG_IDENTIFIER="$(sed -n 's/^ORG_IDENTIFIER = //p' Build.xcconfig | tail -1 | tr -d '[:space:]')"
+          test "$ORG_IDENTIFIER" = "com.nuclearcorez" || { echo "Unexpected ORG_IDENTIFIER: $ORG_IDENTIFIER"; exit 1; }
+          echo "Verified bundle identifier prefix: $ORG_IDENTIFIER"
 
       - name: Cache Xcode DerivedData and Swift packages
         uses: actions/cache@v4
@@ -124,8 +127,12 @@ jobs:
           test -f "$helper/Frameworks/StikJIT.framework/StikJIT"
           app_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           helper_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
-          test "$app_bundle_id" = "com.SideStore.SideStore"
-          test "$helper_bundle_id" = "com.SideStore.SideStore.StikJITHelper"
+          expected_app_bundle_id="com.nuclearcorez.SideStore"
+          expected_helper_bundle_id="${expected_app_bundle_id}.StikJITHelper"
+          echo "App bundle ID:      $app_bundle_id (expected $expected_app_bundle_id)"
+          echo "Helper bundle ID:   $helper_bundle_id (expected $expected_helper_bundle_id)"
+          test "$app_bundle_id" = "$expected_app_bundle_id"
+          test "$helper_bundle_id" = "$expected_helper_bundle_id"
           plutil -lint "$helper/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$helper/Info.plist" | grep -qx 'com.apple.ar.viewer'
           echo "Verified StikJIT helper extension and embedded framework in IPA."
