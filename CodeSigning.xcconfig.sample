@@ -16,13 +16,11 @@ CODE_SIGN_ENTITLEMENTS = ./AltStore/AltStore.entitlements
 //   - com.myuniquename.provenance
 //   - com.myuniquename.provenance.spotlight
 //   - com.myuniquename.provenance.topshelf
-// Uncomment the folowing and customize it to set the override:
+// Uncomment the following and customize it to set the override:
 //ORG_IDENTIFIER = com.myuniquename
 
-// add team ID to bundle ID for debug builds since these will most likely be installed via Xcode
-// SideStore will expect the team ID to be at the end of the bundle ID, but this doesn't happen when we install via Xcode
-// we don't want to do this for release since those builds will most likely be installed via SideServer, which adds the team ID
-BUNDLE_ID_SUFFIX = .$(DEVELOPMENT_TEAM)
+// Debug bundle identifiers append DEVELOPMENT_TEAM in Build.xcconfig.
+// Do not set BUNDLE_ID_SUFFIX; it is not used by the current project configuration.
 
 // Set to YES if you have a valid paid Apple Developer account
 DEVELOPER_ACCOUNT_PAID = NO
