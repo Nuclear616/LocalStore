@@ -166,7 +166,6 @@ test:
 # Overrides (will inherit from env if set already)
 BUILD_CONFIG ?= Release
 MARKETING_VERSION ?= 
-BUNDLE_ID_SUFFIX ?= 
 # Common build settings for xcodebuild
 COMMON_BUILD_SETTINGS = \
 	-project AltStore.xcodeproj \
@@ -176,17 +175,11 @@ COMMON_BUILD_SETTINGS = \
 	CODE_SIGNING_REQUIRED=NO \
 	AD_HOC_CODE_SIGNING_ALLOWED=YES \
 	CODE_SIGNING_ALLOWED=NO \
-	DEVELOPMENT_TEAM=XYZ0123456 \
 	ORG_IDENTIFIER=com.nuclearcorez
 
 # Append MARKETING_VERSION if it’s not empty (coz otherwise the blank entry becomes override)
 ifneq ($(strip $(MARKETING_VERSION)),)
 COMMON_BUILD_SETTINGS += MARKETING_VERSION=$(MARKETING_VERSION)
-endif
-
-# Append BUNDLE_ID_SUFFIX if it’s not empty (coz otherwise the blank entry becomes override)
-ifneq ($(strip $(BUNDLE_ID_SUFFIX)),)
-COMMON_BUILD_SETTINGS += BUNDLE_ID_SUFFIX=$(BUNDLE_ID_SUFFIX)
 endif
 
 build:
