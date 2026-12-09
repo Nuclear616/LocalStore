@@ -20,7 +20,7 @@ struct StikJITView: View {
     @State private var pairingFileError: String?
     @State private var operationError: String?
     @State private var statusMessage: String?
-    @State private var forceScript = false
+    @AppStorage("stikJITForceScript") private var forceScript = false
     @State private var txmPresent: Bool?
 
     var body: some View {
@@ -50,11 +50,12 @@ struct StikJITView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                if let txmPresent {
-                    Label(txmPresent ? "TXM detected" : "TXM not detected", systemImage: txmPresent ? "checkmark.circle" : "exclamationmark.circle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                Label(
+                    txmPresent.map { $0 ? "TXM detected" : "TXM not detected" } ?? "TXM status unknown",
+                    systemImage: txmPresent.map { $0 ? "checkmark.circle" : "exclamationmark.circle" } ?? "questionmark.circle"
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
 
                 Toggle("Force JIT script", isOn: $forceScript)
 
@@ -158,7 +159,7 @@ struct StikJITView: View {
         .navigationTitle("StikJIT")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            syncPairingFileFileQuietly()
+            syncPairingFileQuietly()
             await loadApps()
         }
         .fileImporter(
@@ -227,7 +228,7 @@ struct StikJITView: View {
                 let icon = try? await app.loadIcon()
                 let name = app.name
                 let bundleID = app.resignedBundleIdentifier
-                let script = Self.scriptName(for: name)
+                let script = Self.defaultScriptName
                 items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script))
             }
             apps = items
@@ -239,7 +240,7 @@ struct StikJITView: View {
     // Use the maintained universal StikJIT script by default. Apps that need a
     // custom/legacy script must provide a verified app-specific integration; do
     // not guess script compatibility from an app's display name.
-    private static func scriptName(for appName: String) -> String { "universal" }
+    private static let defaultScriptName = "universal"
 
     // PID discovery happens on demand through Remote Pairing process control.
     private func prepareDevice() {
