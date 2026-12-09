@@ -35,53 +35,18 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
         }
     }
 
-    /// Try the device's loopback RSD endpoint first. If iOS does not expose
-    /// RemotePairing on 127.0.0.1, retry the conventional 10.7.0.1 endpoint,
-    /// which requires LocalDevVPN or another compatible loopback tunnel.
-    private static func prepareWithLoopbackFallback(
+    /// Use StikJIT's default RSD configuration so normal port discovery and
+    /// the LocalDevVPN endpoint (10.7.0.1) are used instead of forced localhost.
+    private static func prepareDevice(
         pairingFile: URL,
         paths: DDIPaths,
         progress: @escaping (StikJIT.PreparationStage) -> Void
-    ) -> (readiness: StikJIT.JITReadiness, configuration: StikJIT.Configuration, transportMessage: String?) {
-        let loopback = StikJIT.Configuration(deviceAddress: "127.0.0.1")
-        let loopbackReadiness = StikJIT.prepareDevice(
+    ) -> StikJIT.JITReadiness {
+        StikJIT.prepareDevice(
             pairingFile: pairingFile,
             paths: paths,
-            configuration: loopback,
             progress: progress
         )
-
-        switch loopbackReadiness {
-        case .ready:
-            return (loopbackReadiness, loopback, "Connected through 127.0.0.1 loopback; no VPN was used.")
-        case .preparationFailed:
-            return (loopbackReadiness, loopback, nil)
-        case .unreachable(let loopbackReason):
-            let fallback = StikJIT.Configuration()
-            let fallbackReadiness = StikJIT.prepareDevice(
-                pairingFile: pairingFile,
-                paths: paths,
-                configuration: fallback,
-                progress: progress
-            )
-            switch fallbackReadiness {
-            case .ready:
-                return (fallbackReadiness, fallback,
-                        "Direct loopback was unavailable (\(loopbackReason)); connected through 10.7.0.1. This fallback normally requires LocalDevVPN or a compatible loopback tunnel.")
-            case .unreachable(let fallbackReason):
-                return (.unreachable(reason: "Direct loopback failed: \(loopbackReason) 10.7.0.1 fallback failed: \(fallbackReason)"),
-                        fallback, nil)
-            case .preparationFailed(let fallbackReason):
-                return (.preparationFailed(reason: "Direct loopback was unreachable: \(loopbackReason) The 10.7.0.1 endpoint was reachable, but DDI preparation failed: \(fallbackReason)"),
-                        fallback, nil)
-            @unknown default:
-                return (.unreachable(reason: "StikJIT returned an unknown fallback preparation state."),
-                        fallback, nil)
-            }
-        @unknown default:
-            return (.unreachable(reason: "StikJIT returned an unknown loopback preparation state."),
-                    loopback, nil)
-        }
     }
 
     private static func perform(_ request: StikJITHelperRequest) -> StikJITHelperResponse {
@@ -112,24 +77,24 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
 
             switch request.operation {
             case .prepare:
-                let preparation = Self.prepareWithLoopbackFallback(
+                let readiness = Self.prepareDevice(
                     pairingFile: pairingURL,
                     paths: paths,
                     progress: { stage in
                         NSLog("[LocalStore StikJIT] prepare stage: %@", String(describing: stage))
                     }
                 )
-                switch preparation.readiness {
+                switch readiness {
                 case .ready(let security):
                     return StikJITHelperResponse(
                         success: true,
-                        message: preparation.transportMessage ?? "The device is reachable and its Developer Disk Image is ready.",
+                        message: "The device is reachable and its Developer Disk Image is ready.",
                         txmPresent: security.isTXMPresent
                     )
                 case .unreachable(let reason), .preparationFailed(let reason):
                     return StikJITHelperResponse(
                         success: false,
-                        message: preparation.transportMessage ?? reason,
+                        message: reason,
                         txmPresent: StikJIT.isTXMPresent
                     )
                 @unknown default:
@@ -144,20 +109,19 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
                 guard let targetPID = request.targetPID, targetPID > 0 else {
                     throw HelperError.targetMissing
                 }
-                let preparation = Self.prepareWithLoopbackFallback(
+                let readiness = Self.prepareDevice(
                     pairingFile: pairingURL,
                     paths: paths,
                     progress: { stage in
                         NSLog("[LocalStore StikJIT] prepare stage: %@", String(describing: stage))
                     }
                 )
-                let connectionNote: String
-                switch preparation.readiness {
+                switch readiness {
                 case .ready:
-                    connectionNote = preparation.transportMessage.map { $0 + " " } ?? ""
+                    break
                 case .unreachable(let reason), .preparationFailed(let reason):
                     throw NSError(domain: "LocalStore.StikJIT", code: 14,
-                                  userInfo: [NSLocalizedDescriptionKey: preparation.transportMessage ?? reason])
+                                  userInfo: [NSLocalizedDescriptionKey: reason])
                 @unknown default:
                     throw NSError(domain: "LocalStore.StikJIT", code: 15,
                                   userInfo: [NSLocalizedDescriptionKey: "StikJIT returned an unknown preparation state."])
@@ -167,7 +131,6 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
                     targetPID: targetPID,
                     pairingFile: pairingURL,
                     ddiPaths: paths,
-                    configuration: preparation.configuration,
                     script: script,
                     forceScript: request.forceScript,
                     preparationProgress: { stage in
@@ -179,7 +142,7 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
                 )
                 return StikJITHelperResponse(
                     success: true,
-                    message: connectionNote + "StikJIT completed for process \(targetPID).",
+                    message: "StikJIT completed for process \(targetPID).",
                     txmPresent: StikJIT.isTXMPresent
                 )
 
