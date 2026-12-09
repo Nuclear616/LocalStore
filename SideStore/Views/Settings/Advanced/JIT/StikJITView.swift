@@ -8,7 +8,6 @@ private struct StikJITAppItem: Identifiable {
     let bundleIdentifier: String
     let icon: UIImage?
     let script: String
-    var processID: Int32?
 }
 
 @MainActor
@@ -23,7 +22,6 @@ struct StikJITView: View {
     @State private var statusMessage: String?
     @State private var forceScript = false
     @State private var txmPresent: Bool?
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -125,7 +123,7 @@ struct StikJITView: View {
                                         .font(.caption2.monospaced())
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
-                                    Text(app.script + ".js · Tap to launch and enable").js · PID \(app.processID!)")
+                                    Text(app.script + ".js · Tap to launch and enable")
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                 }
@@ -163,17 +161,6 @@ struct StikJITView: View {
             syncPairingFileFileQuietly()
             await loadApps()
         }
-        // Keep process status live while this screen is visible. The previous
-        // implementation refreshed only when the app returned to the foreground,
-        // leaving stale "Not running" labels when a target launched afterward.
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            while !Task.isCancelled {
-                do {
-                    try await Task.sleep(nanoseconds: 2_000_000_000)
-                } catch {
-                    break
-                }
             }
         }
         .fileImporter(
@@ -243,7 +230,7 @@ struct StikJITView: View {
                 let name = app.name
                 let bundleID = app.resignedBundleIdentifier
                 let script = Self.scriptName(for: name)
-                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script, processID: nil))
+                items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script))
             }
             apps = items
         } catch {
@@ -301,9 +288,6 @@ struct StikJITView: View {
             do {
                 statusMessage = "Launching \(app.name) through Remote Pairing…"
                 let pid = try await launchAppForStikJIT(app.bundleIdentifier)
-                if let index = apps.firstIndex(where: { $0.id == app.id }) {
-                    apps[index].processID = pid
-                }
                 let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
                 let request = StikJITHelperRequest.enable(
                     targetPID: pid,
