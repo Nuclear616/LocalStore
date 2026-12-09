@@ -11,7 +11,7 @@ ORG_IDENTIFIER = com.nuclearcorez
 // Default is free for CI builds, override it using CodeSigning.xcconfig if required
 CODE_SIGN_ENTITLEMENTS = ./AltStore/AltStoreFree.entitlements
 
-// Codesigning settings defined optionally, see `CodeSigning.xcconfig.example`
+// Code-signing settings are optional; see `CodeSigning.xcconfig.sample`
 #include? "CodeSigning.xcconfig"
 
 PRODUCT_NAME = LocalStore
