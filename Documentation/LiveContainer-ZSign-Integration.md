@@ -10,7 +10,7 @@ The implementation reference is LiveContainer **3.7.0**, pinned to commit `13a4d
 
 The IPA workflow checks out the pinned LiveContainer source with its submodules, builds the `ZSign` iOS dynamic-library target, and embeds `ZSign.dylib` plus its OpenSSL framework dependency in `LocalStore.app/Frameworks`.
 
-The Swift bridge in `AltStore/GuestApps/Signing/LiveContainerZSign.swift` loads `ZSign.dylib` with `dlopen` and resolves the exported C function `zsign`. It accepts an extracted guest `.app` directory, provisioning-profile bytes, PKCS#12 bytes, and the PKCS#12 password. The result is reported through an observable `Progress` and completion callback.
+The Swift bridge in `AltStore/GuestApps/Signing/LiveContainerZSign.swift` loads `ZSign.dylib` with `dlopen` and resolves the exported C function `zsign`. Its lower-level API accepts an extracted guest `.app` directory, provisioning-profile bytes, PKCS#12 bytes, and the PKCS#12 password. A second entry point obtains the active PKCS#12 identity from `CertificateManager`, reads LocalStore's embedded provisioning profile, checks that the profile is current and contains the active certificate, and only then starts signing. The result is reported through an observable `Progress` and completion callback.
 
 ## Safety and signing boundaries
 
