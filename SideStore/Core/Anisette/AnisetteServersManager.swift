@@ -90,7 +90,7 @@ public actor AnisetteServersManager {
         }
 
         if let preferredIndex = items.firstIndex(where: { $0.address == AppConstants.Anisette.Servers.defaultServerURL }) {
-            items[preferredIndex].name = "Community Anisette Server"
+            items[preferredIndex].name = "jkcoxson Anisette Server"
         }
 
         inMemoryServersCache = items
@@ -112,7 +112,7 @@ public actor AnisetteServersManager {
         let active = items.filter { !$0.isHidden }.map(\.address)
         let currentURL = UserDefaults.standard.menuAnisetteURL
         let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
-        if !active.contains(currentURL) || currentURL == "https://ani.sidestore.io" {
+        if !active.contains(currentURL) || currentURL == "https://ani.sidestore.io" || currentURL == "https://new.ani.sidestore.io" {
             UserDefaults.standard.menuAnisetteURL = active.first(where: { $0 == preferredURL }) ?? active.first ?? preferredURL
         }
     }
@@ -129,11 +129,11 @@ public actor AnisetteServersManager {
         var servers = loadLocalServers()
 
         if let index = servers.firstIndex(where: { $0.address == recoveryURL }) {
-            servers[index].name = "Community Anisette Server"
+            servers[index].name = "jkcoxson Anisette Server"
             servers[index].isHidden = false
         } else {
             servers.insert(
-                AnisetteServerItem(name: "Community Anisette Server", address: recoveryURL, isHidden: false),
+                AnisetteServerItem(name: "jkcoxson Anisette Server", address: recoveryURL, isHidden: false),
                 at: 0
             )
         }
@@ -376,7 +376,7 @@ public actor AnisetteServersManager {
         var remoteServers = try await fetchRemoteServers(serverSource: sourceURL)
         let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
         if !remoteServers.contains(where: { $0.address == preferredURL }) {
-            remoteServers.insert(Server(name: "Community Anisette Server", address: preferredURL), at: 0)
+            remoteServers.insert(Server(name: "jkcoxson Anisette Server", address: preferredURL), at: 0)
         } else if let preferredIndex = remoteServers.firstIndex(where: { $0.address == preferredURL }) {
             let preferred = remoteServers.remove(at: preferredIndex)
             remoteServers.insert(preferred, at: 0)
@@ -402,7 +402,7 @@ public actor AnisetteServersManager {
         }
 
         if let preferredIndex = mergedItems.firstIndex(where: { $0.address == preferredURL }) {
-            mergedItems[preferredIndex].name = "Community Anisette Server"
+            mergedItems[preferredIndex].name = "jkcoxson Anisette Server"
         }
 
         saveLocalServers(mergedItems)
