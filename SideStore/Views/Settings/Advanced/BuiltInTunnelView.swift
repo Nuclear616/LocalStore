@@ -11,8 +11,8 @@ struct BuiltInTunnelView: View {
         switch tunnelManager.status {
         case .connecting: return "Connecting…"
         case .disconnecting: return "Disconnecting…"
-        case .connected: return "Disconnect"
-        default: return tunnelManager.backend == .localDevVPN ? "Connect LocalDevVPN" : "Connect"
+        case .connected: return tunnelManager.backend == .localDevVPN ? "Disconnect LocalDevVPN" : "Stop Proxy"
+        default: return tunnelManager.backend == .localDevVPN ? "Connect LocalDevVPN" : "Start Proxy"
         }
     }
 
@@ -44,7 +44,7 @@ struct BuiltInTunnelView: View {
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text(tunnelManager.backend == .builtIn
-                             ? "LocalStore embedded proxy"
+                             ? "Experimental local proxy — not a VPN"
                              : "Controlled through LocalDevVPN URL commands")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
