@@ -7,6 +7,7 @@ on:
       - feature/builtin-vpn-emproxy
       - feature/stikjit-helper
       - feature/built-in-tunnel
+      - feature/livecontainer-zsign
   workflow_dispatch:
     inputs:
       failsafe_mode:
