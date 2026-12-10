@@ -125,7 +125,7 @@ enum LiveContainerZSign {
         let callbackPointer = Unmanaged.passUnretained(callback as AnyObject).toOpaque()
 
         // ZSign's C entry point walks the bundle synchronously. Keep it off the UI thread.
-        OperationQueue.global(qos: .userInitiated).addOperation {
+        DispatchQueue.global(qos: .userInitiated).async {
             withExtendedLifetime((appPathObject, profileObject, keyObject, passwordObject, progress, callback)) {
                 function(
                     UnsafeRawPointer(appPathPointer),
