@@ -167,7 +167,7 @@ jobs:
             cp -R "$runtime_dir/OpenSSL.framework" "$app/Frameworks/OpenSSL.framework"
           fi
           rm -f LocalStore.ipa
-          (cd "$staging_dir" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/LocalStore.ipa" Payload)
+          (cd "$staging_dir" && /usr/bin/zip -qry -y "$GITHUB_WORKSPACE/LocalStore.ipa" Payload)
           test -s LocalStore.ipa
 
       - name: Verify IPA and StikJIT helper
