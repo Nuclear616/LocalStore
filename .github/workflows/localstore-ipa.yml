@@ -142,16 +142,36 @@ jobs:
           print("Verified generated LocalStore app icon assets.")
           PY
 
-      - name: Build and package IPA
-        id: build
+      - name: Resolve Swift package dependencies
+        id: resolve
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/workflow.py resolve-packages
+
+      - name: Archive LocalStore (Xcode build)
+        id: archive
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/workflow.py archive-build
+
+      - name: Fake-sign archived app components
+        id: sign
+        if: steps.archive.outcome == 'success'
+        run: |
+          set -euo pipefail
+          make fakesign 2>&1 | tee -a build/logs/build.log
+
+      - name: Package IPA and debug symbols
+        id: package
+        if: steps.sign.outcome == 'success'
         env:
           FAILSAFE_MODE: ${{ github.event.inputs.failsafe_mode || 'false' }}
         run: |
-          set -o pipefail
-          python3 scripts/ci/workflow.py build
+          set -euo pipefail
+          python3 scripts/ci/workflow.py package-build
 
       - name: Embed LiveContainer ZSign runtime
-        if: steps.build.outcome == 'success'
+        if: steps.package.outcome == 'success'
         run: |
           set -euo pipefail
           runtime_dir="$RUNNER_TEMP/localstore-zsign-runtime"
@@ -217,7 +237,7 @@ jobs:
       - name: Generate failure report
         if: always()
         env:
-          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          BUILD_OUTCOME: ${{ steps.package.outcome }}
           JOB_STATUS: ${{ job.status }}
         run: |
           mkdir -p build/logs
