@@ -157,7 +157,7 @@ final class BuiltInTunnelManager: ObservableObject {
             }
             status = tunnelManager?.connection.status ?? .disconnected
         } catch {
-            errorMessage = "Couldn't read tunnel status: \(error.localizedDescription)"
+            errorMessage = Self.friendlyMessage(for: error)
         }
     }
 
@@ -382,6 +382,9 @@ final class BuiltInTunnelManager: ObservableObject {
     private static func friendlyMessage(for error: Error) -> String {
         if let error = error as? TunnelError { return error.localizedDescription }
         let nsError = error as NSError
+        if nsError.localizedDescription.localizedCaseInsensitiveContains("permission denied") {
+            return "iOS denied access to the VPN configuration. The installed app AND Built-In Tunnel extension must be signed with provisioning profiles that grant the Packet Tunnel Provider entitlement. A normal free Personal Team profile generally cannot grant this capability; rebuilding the IPA alone cannot add it."
+        }
         if nsError.domain == NEVPNErrorDomain {
             return "iOS couldn't start this tunnel (\(nsError.localizedDescription)). Check that its provider and signing profile include the Packet Tunnel entitlement."
         }
