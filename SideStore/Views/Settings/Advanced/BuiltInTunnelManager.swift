@@ -105,8 +105,8 @@ final class BuiltInTunnelManager: ObservableObject {
     var isConnected: Bool { status == .connected }
 
     var statusTitle: String {
-        if backend == .localDevVPN, let localDevVPNFeedback {
-            return localDevVPNFeedback
+        if backend == .localDevVPN {
+            return localDevVPNFeedback ?? "Status unavailable — check LocalDevVPN"
         }
         switch status {
         case .invalid: return "Not configured"
@@ -278,11 +278,16 @@ final class BuiltInTunnelManager: ObservableObject {
         UIApplication.shared.open(url, options: [:]) { [weak self] opened in
             Task { @MainActor [weak self] in
                 guard let self, self.localDevVPNRequestToken == token else { return }
-                guard !opened else { return }
+                guard !opened else {
+                    self.localDevVPNFeedback = command == .enable
+                        ? "Command sent — verify connection in LocalDevVPN"
+                        : "Disconnect requested — verify in LocalDevVPN"
+                    return
+                }
                 self.localDevVPNRequestToken = nil
                 self.pendingLocalDevVPNCommand = nil
                 self.isBusy = false
-                self.status = .disconnected
+                self.status = .invalid
                 self.localDevVPNFeedback = nil
                 self.errorMessage = "Couldn't open LocalDevVPN. Make sure it is installed."
             }
@@ -295,8 +300,8 @@ final class BuiltInTunnelManager: ObservableObject {
             self.localDevVPNRequestToken = nil
             self.pendingLocalDevVPNCommand = nil
             self.isBusy = false
-            self.status = .disconnected
-            self.localDevVPNFeedback = "No callback received — check LocalDevVPN manually"
+            self.status = .invalid
+            self.localDevVPNFeedback = "No return callback — check LocalDevVPN manually"
         }
     }
 
