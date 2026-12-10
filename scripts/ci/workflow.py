@@ -206,7 +206,6 @@ def archive_build():
 
 
 def package_build():
-    run("set -o pipefail && make fakesign 2>&1 | tee -a build/logs/build.log")
     run("set -o pipefail && make ipa 2>&1 | tee -a build/logs/build.log")
     dsym_dir = ROOT / "LocalStore.xcarchive/dSYMs"
     if dsym_dir.is_dir():
