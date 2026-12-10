@@ -19,7 +19,7 @@ enum LiveContainerZSignError: LocalizedError {
         case .libraryMissing:
             return "The bundled LiveContainer ZSign library is missing."
         case .libraryLoadFailed(let reason):
-            return "Could not load LiveContainer ZSign: \\(reason)"
+            return "Could not load LiveContainer ZSign: \(reason)"
         case .invalidInput(let reason):
             return reason
         }
