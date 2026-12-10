@@ -11,8 +11,8 @@ struct BuiltInTunnelView: View {
         switch tunnelManager.status {
         case .connecting: return "Connecting…"
         case .disconnecting: return "Disconnecting…"
-        case .connected: return tunnelManager.backend == .localDevVPN ? "Disconnect LocalDevVPN" : "Stop Proxy"
-        default: return tunnelManager.backend == .localDevVPN ? "Connect LocalDevVPN" : "Start Proxy"
+        case .connected: return tunnelManager.backend == .localDevVPN ? "Disconnect LocalDevVPN" : "Disconnect Built-In"
+        default: return tunnelManager.backend == .localDevVPN ? "Connect LocalDevVPN" : "Connect Built-In"
         }
     }
 
@@ -44,7 +44,7 @@ struct BuiltInTunnelView: View {
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary)
                         Text(tunnelManager.backend == .builtIn
-                             ? "Experimental local proxy — not a VPN"
+                             ? "Embedded packet tunnel for StikJIT Remote Pairing"
                              : "Controlled through LocalDevVPN URL commands")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -84,7 +84,7 @@ struct BuiltInTunnelView: View {
             } footer: {
                 Text(tunnelManager.backend == .localDevVPN
                      ? "Connect and Disconnect open LocalDevVPN using its documented URL commands, then return here. iOS does not expose another app's private VPN status, so verify the final state in LocalDevVPN or iOS Settings."
-                     : "Choose either provider. Disconnect before switching. Built-In starts LocalStore's local proxy listener.")
+                     : "Choose either provider. Disconnect before switching. Built-In starts LocalStore's embedded packet-tunnel extension and routes only the configured peer address. Apple signing and ordinary internet traffic stay outside the tunnel.")
             }
 
             if let errorMessage = tunnelManager.errorMessage {
