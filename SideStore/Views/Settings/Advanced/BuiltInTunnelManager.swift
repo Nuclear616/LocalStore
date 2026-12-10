@@ -85,15 +85,6 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     private init() {
-        LocalHTTPConnectProxy.shared.onStateChange = { [weak self] running, error in
-            Task { @MainActor [weak self] in
-                guard let self, self.backend == .builtIn else { return }
-                self.status = running ? .connected : .disconnected
-                if let error {
-                    self.errorMessage = "Built-in proxy couldn't start: " + error.localizedDescription
-                }
-            }
-        }
         statusObserver = NotificationCenter.default.addObserver(
             forName: .NEVPNStatusDidChange,
             object: nil,
@@ -146,11 +137,6 @@ final class BuiltInTunnelManager: ObservableObject {
     }
 
     func refresh() async {
-        if backend == .builtIn {
-            tunnelManager = nil
-            status = LocalHTTPConnectProxy.shared.isRunning ? .connected : .disconnected
-            return
-        }
         if backend == .localDevVPN {
             // iOS does not expose another app's private VPN state to LocalStore.
             tunnelManager = nil
@@ -184,14 +170,9 @@ final class BuiltInTunnelManager: ObservableObject {
             requestLocalDevVPN(command: .enable)
             return
         }
-        if backend == .builtIn {
-            isBusy = true
-            errorMessage = nil
-            status = .connecting
-            LocalHTTPConnectProxy.shared.start()
-            isBusy = false
-            return
-        }
+
+        // Built-In starts the actual embedded Network Extension packet tunnel.
+        // The loopback HTTP CONNECT proxy is not a VPN and must not be used here.
         isBusy = true
         errorMessage = nil
         defer { isBusy = false }
@@ -219,14 +200,7 @@ final class BuiltInTunnelManager: ObservableObject {
             requestLocalDevVPN(command: .disable)
             return
         }
-        if backend == .builtIn {
-            isBusy = true
-            errorMessage = nil
-            status = .disconnecting
-            LocalHTTPConnectProxy.shared.stop()
-            isBusy = false
-            return
-        }
+
         isBusy = true
         errorMessage = nil
         defer { isBusy = false }
