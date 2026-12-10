@@ -7,6 +7,14 @@ struct BuiltInTunnelView: View {
 
     private let crimson = Color(red: 0.95, green: 0.05, blue: 0.16)
 
+    private var statusColor: Color {
+        tunnelManager.backend == .localDevVPN ? .secondary : (tunnelManager.isConnected ? .green : crimson)
+    }
+
+    private var statusSymbol: String {
+        tunnelManager.backend == .localDevVPN ? "arrowshape.turn.up.right" : (tunnelManager.isConnected ? "network" : "network.slash")
+    }
+
     private var buttonTitle: String {
         switch tunnelManager.status {
         case .connecting: return "Connecting…"
@@ -32,11 +40,11 @@ struct BuiltInTunnelView: View {
                 VStack(spacing: 18) {
                     ZStack {
                         Circle()
-                            .fill((tunnelManager.isConnected ? Color.green : crimson).opacity(0.13))
+                            .fill(statusColor.opacity(0.13))
                             .frame(width: 92, height: 92)
-                        Image(systemName: tunnelManager.isConnected ? "network" : "network.slash")
+                        Image(systemName: statusSymbol)
                             .font(.system(size: 38, weight: .medium))
-                            .foregroundStyle(tunnelManager.isConnected ? Color.green : crimson)
+                            .foregroundStyle(statusColor)
                     }
 
                     VStack(spacing: 5) {
@@ -133,7 +141,7 @@ struct BuiltInTunnelView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Built-In Tunnel")
+        .navigationTitle("VPN Config")
         .navigationBarTitleDisplayMode(.inline)
         .onOpenURL { url in
             tunnelManager.handleCallback(url)
