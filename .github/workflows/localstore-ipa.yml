@@ -93,12 +93,6 @@ jobs:
           ruby scripts/ci/integrate_stikjit_project.rb
           plutil -lint AltStore.xcodeproj/project.pbxproj
 
-      - name: Add Built-In Tunnel Packet Provider to the Xcode project
-        run: |
-          set -euo pipefail
-          ruby scripts/ci/integrate_builtin_tunnel_project.rb
-          plutil -lint AltStore.xcodeproj/project.pbxproj
-
       - name: Render canonical LocalStore app icon
         run: |
           if ! pkg-config --exists cairo; then brew install cairo; fi
@@ -135,11 +129,8 @@ jobs:
           unzip -q LocalStore.ipa -d "$verify_dir"
           app="$verify_dir/Payload/LocalStore.app"
           helper="$app/PlugIns/StikJITHelper.appex"
-          tunnel="$app/PlugIns/BuiltInTunnelExtension.appex"
           test -x "$app/LocalStore"
           test -x "$helper/StikJITHelper"
-          test -d "$tunnel"
-          test -x "$tunnel/BuiltInTunnelExtension"
           test -f "$helper/Frameworks/StikJIT.framework/StikJIT"
           app_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           helper_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper/Info.plist")
@@ -149,15 +140,13 @@ jobs:
           echo "Helper bundle ID:   $helper_bundle_id (expected $expected_helper_bundle_id)"
           test "$app_bundle_id" = "$expected_app_bundle_id"
           test "$helper_bundle_id" = "$expected_helper_bundle_id"
-          tunnel_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$tunnel/Info.plist")
-          expected_tunnel_bundle_id="${expected_app_bundle_id}.BuiltInTunnelProvider"
-          echo "Tunnel bundle ID:   $tunnel_bundle_id (expected $expected_tunnel_bundle_id)"
-          test "$tunnel_bundle_id" = "$expected_tunnel_bundle_id"
           plutil -lint "$helper/Info.plist"
-          plutil -lint "$tunnel/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$helper/Info.plist" | grep -qx 'com.apple.ar.viewer'
-          /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$tunnel/Info.plist" | grep -qx 'com.apple.networkextension.packet-tunnel'
-          echo "Verified StikJIT helper and Built-In Tunnel extension are embedded in IPA."
+          if find "$app/PlugIns" -maxdepth 1 -name '*BuiltInTunnel*' -print -quit | grep -q .; then
+            echo "Obsolete Built-In Tunnel extension must not be embedded."
+            exit 1
+          fi
+          echo "Verified StikJIT helper; no obsolete Packet Tunnel extension is embedded."
 
       - name: Upload IPA artifact (verified or unverified)
         if: always() && hashFiles('LocalStore.ipa') != ''
