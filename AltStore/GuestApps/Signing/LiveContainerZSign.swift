@@ -8,11 +8,16 @@
 
 import Foundation
 import Darwin
+import SideSign
 
 enum LiveContainerZSignError: LocalizedError {
     case libraryMissing
     case libraryLoadFailed(String)
     case invalidInput(String)
+    case missingActiveCertificate
+    case hostProvisioningProfileMissing
+    case expiredProvisioningProfile
+    case activeCertificateNotInProfile
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +27,14 @@ enum LiveContainerZSignError: LocalizedError {
             return "Could not load LiveContainer ZSign: \(reason)"
         case .invalidInput(let reason):
             return reason
+        case .missingActiveCertificate:
+            return "LocalStore has no active PKCS#12 signing certificate."
+        case .hostProvisioningProfileMissing:
+            return "LocalStore's embedded provisioning profile could not be read."
+        case .expiredProvisioningProfile:
+            return "LocalStore's embedded provisioning profile has expired."
+        case .activeCertificateNotInProfile:
+            return "The active certificate is not included in LocalStore's embedded provisioning profile. Select the matching signing identity before using guest signing."
         }
     }
 }
@@ -125,5 +138,38 @@ enum LiveContainerZSign {
             }
         }
         return progress
+    }
+    /// Uses LocalStore's own embedded profile and the active certificate already held by CertificateManager.
+    /// This intentionally fails closed if the certificate is not one of the profile's DeveloperCertificates.
+    @discardableResult
+    static func signUsingLocalStoreIdentity(
+        appBundleAt appBundleURL: URL,
+        completionHandler: @escaping (Bool, NSError?) -> Void
+    ) throws -> Progress {
+        guard let active = CertificateManager.shared.activeCertificate else {
+            throw LiveContainerZSignError.missingActiveCertificate
+        }
+
+        let profileURL = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+        guard let profileData = try? Data(contentsOf: profileURL) else {
+            throw LiveContainerZSignError.hostProvisioningProfileMissing
+        }
+
+        let profile = try ProvisioningProfile(data: profileData)
+        guard profile.expirationDate > Date() else {
+            throw LiveContainerZSignError.expiredProvisioningProfile
+        }
+        guard let certificateData = active.certificate.x509.data,
+              profile.certificates.contains(where: { $0.data == certificateData }) else {
+            throw LiveContainerZSignError.activeCertificateNotInProfile
+        }
+
+        return try sign(
+            appBundleAt: appBundleURL,
+            provisioningProfile: profileData,
+            p12Data: active.p12Data,
+            password: active.password ?? "",
+            completionHandler: completionHandler
+        )
     }
 }
