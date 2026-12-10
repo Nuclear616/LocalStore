@@ -6,7 +6,6 @@ import SwiftUI
 struct BuiltInTunnelView: View {
     @AppStorage("LocalStore.RemoteRelay.URL") private var relayURL = ""
     @State private var validationMessage: String?
-    @State private var isSaving = false
 
     private var normalizedURL: URL? {
         guard let url = URL(string: relayURL.trimmingCharacters(in: .whitespacesAndNewlines)),
@@ -19,7 +18,7 @@ struct BuiltInTunnelView: View {
     }
 
     var body: some View {
-        Form {
+        List {
             Section {
                 Label("Remote Pairing relay", systemImage: "point.3.connected.trianglepath.dotted")
                     .font(.headline)
