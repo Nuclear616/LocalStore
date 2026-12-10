@@ -186,21 +186,26 @@ def resolve_package_dependencies(max_attempts=3):
 def failsafe_enabled():
     return getenv("FAILSAFE_MODE", "false").strip().lower() in ("1", "true", "yes", "on")
 
-def build():
+def resolve_packages():
     run("mkdir -p build/logs")
     resolve_package_dependencies()
+
+
+def archive_build():
+    run("mkdir -p build/logs")
     run(
         "set -o pipefail && "
         "NSUnbufferedIO=YES make build "
         "2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions"
     )
-    # The Makefile archives to LocalStore.xcarchive; stop here with a useful
-    # diagnostic if Xcode produced a differently named or incomplete archive.
     run(
         "test -d LocalStore.xcarchive/Products/Applications/LocalStore.app "
         "|| { echo 'Expected app missing from LocalStore.xcarchive. Archive contents:'; "
         "find LocalStore* -maxdepth 5 -print 2>/dev/null | head -200; exit 1; }"
     )
+
+
+def package_build():
     run("set -o pipefail && make fakesign 2>&1 | tee -a build/logs/build.log")
     run("set -o pipefail && make ipa 2>&1 | tee -a build/logs/build.log")
     dsym_dir = ROOT / "LocalStore.xcarchive/dSYMs"
@@ -215,6 +220,12 @@ def build():
         )
     else:
         raise SystemExit("dSYM bundle is missing; enable Failsafe mode to skip optional symbols")
+
+
+def build():
+    resolve_packages()
+    archive_build()
+    package_build()
 
 # ----------------------------------------------------------
 # TESTS BUILD
@@ -571,6 +582,9 @@ COMMANDS = {
     # BUILD
     # ----------------------------------------------------------
     "build"                   : (build,                     0, ""),
+    "resolve-packages"        : (resolve_packages,          0, ""),
+    "archive-build"           : (archive_build,              0, ""),
+    "package-build"            : (package_build,              0, ""),
 
     # ----------------------------------------------------------
     # TESTS
