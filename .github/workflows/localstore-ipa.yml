@@ -89,15 +89,15 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -arch arm64 \
-            -derivedDataPath "$derived_dir" \
+            SYMROOT="$derived_dir" \
             CODE_SIGNING_ALLOWED=NO
-          zsign_dylib="$(find "$derived_dir/Build/Products" -type f -name ZSign.dylib -print -quit)"
+          zsign_dylib="$(find "$derived_dir" -type f -name ZSign.dylib -print -quit)"
           test -n "$zsign_dylib" && test -s "$zsign_dylib"
           nm -gU "$zsign_dylib" | grep -Eq '[[:space:]]_zsign$'
           mkdir -p "$runtime_dir"
           cp "$zsign_dylib" "$runtime_dir/ZSign.dylib"
           if otool -L "$zsign_dylib" | grep -q 'OpenSSL.framework'; then
-            openssl_framework="$(find "$derived_dir/Build/Products" "$source_dir/OpenSSL/Frameworks" -type d -name OpenSSL.framework -print -quit)"
+            openssl_framework="$(find "$derived_dir" "$source_dir/OpenSSL/Frameworks" -type d -name OpenSSL.framework -print -quit)"
             test -n "$openssl_framework" && test -s "$openssl_framework/OpenSSL"
             cp -R "$openssl_framework" "$runtime_dir/OpenSSL.framework"
           fi
