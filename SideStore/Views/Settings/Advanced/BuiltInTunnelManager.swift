@@ -133,7 +133,14 @@ final class BuiltInTunnelManager: ObservableObject {
         UserDefaults.standard.set(newBackend.rawValue, forKey: "LocalStore.TunnelBackend")
         errorMessage = nil
         localDevVPNFeedback = nil
-        await refresh()
+
+        // Selecting LocalDevVPN is itself the user's connect action:
+        // immediately hand off to its documented enable deep link.
+        if newBackend == .localDevVPN {
+            requestLocalDevVPN(command: .enable)
+        } else {
+            await refresh()
+        }
     }
 
     func refresh() async {
