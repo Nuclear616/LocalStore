@@ -37,7 +37,7 @@ final class BuiltInTunnelManager: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var localDevVPNFeedback: String?
     @Published private(set) var backend: LocalStoreTunnelBackend =
-        LocalStoreTunnelBackend(rawValue: UserDefaults.standard.string(forKey: "LocalStore.TunnelBackend") ?? "") ?? .builtIn
+        LocalStoreTunnelBackend(rawValue: UserDefaults.standard.string(forKey: "LocalStore.TunnelBackend") ?? "") ?? .localDevVPN
 
     private var tunnelManager: NETunnelProviderManager?
     private var statusObserver: NSObjectProtocol?
