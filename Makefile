@@ -243,17 +243,17 @@ clean-build:
 	@xcodebuild clean -project AltStore.xcodeproj -scheme LocalStore
 
 fakesign-apps:
-	ldid -SBuiltInTunnelExtension/BuiltInTunnelExtension.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/BuiltInTunnelExtension.appex/BuiltInTunnelExtension
-	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
-	ldid -S LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
-	ldid -SAltWidget/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
-	ldid -SAltStore/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/LocalStore
+	codesign --force --sign - --entitlements BuiltInTunnelExtension/BuiltInTunnelExtension.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/BuiltInTunnelExtension.appex/BuiltInTunnelExtension
+	codesign --force --sign - LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
+	codesign --force --sign - LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
+	codesign --force --sign - --entitlements AltWidget/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
+	codesign --force --sign - --entitlements AltStore/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/LocalStore
 
 fakesign-sidebackup:	
 	@echo ''
 	@echo "fake-signing sidebackup even though it will get resigned, only to retain its entitlements (appGroups)"
 	unzip -q -o LocalStore.xcarchive/Products/Applications/LocalStore.app/SideBackup.ipa -d LocalStore.xcarchive/Products/Applications/LocalStore.app/
-	ldid -SSideBackup/SideBackup.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/Payload/SideBackup.app/SideBackup
+	codesign --force --sign - --entitlements SideBackup/SideBackup.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/Payload/SideBackup.app/SideBackup
 	pushd "LocalStore.xcarchive/Products/Applications/LocalStore.app/"  > /dev/null; \
 	rm -f     SideBackup.ipa; \
 	zip -r SideBackup.ipa Payload; \
