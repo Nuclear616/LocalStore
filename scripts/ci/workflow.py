@@ -195,8 +195,12 @@ def archive_build():
     run("mkdir -p build/logs")
     run(
         "set -o pipefail && "
-        "NSUnbufferedIO=YES make build "
-        "2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions"
+        "if command -v xcbeautify >/dev/null 2>&1; then "
+        "NSUnbufferedIO=YES make build 2>&1 | tee -a build/logs/build.log | xcbeautify --renderer github-actions; "
+        "else "
+        "echo 'xcbeautify not installed; showing raw Xcode output.'; "
+        "NSUnbufferedIO=YES make build 2>&1 | tee -a build/logs/build.log; "
+        "fi"
     )
     run(
         "test -d LocalStore.xcarchive/Products/Applications/LocalStore.app "
