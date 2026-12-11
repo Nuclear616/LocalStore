@@ -980,11 +980,18 @@ private extension MyAppsViewController
             presentingVC: self
         ) { [weak self] fileURL in
             guard let fileURL = fileURL, let self else { return }
-            InstallAppDialog.present(ipaURL: fileURL, from: self) { [weak self] in
-                self?.sideloadApp(at: fileURL) { result in
-                    debugLog("Sideloaded app at \(fileURL) with result: \(result)")
+            InstallAppDialog.present(
+                ipaURL: fileURL,
+                from: self,
+                onConfirm: { [weak self] in
+                    self?.sideloadApp(at: fileURL) { result in
+                        debugLog("Sideloaded app at \(fileURL) with result: \(result)")
+                    }
+                },
+                onContainer: { [weak self] in
+                    self?.saveAsContainerApp(from: fileURL)
                 }
-            }
+            )
         }
     }
     #endif
@@ -2877,11 +2884,18 @@ extension MyAppsViewController: UIDocumentPickerDelegate
     {
         guard let fileURL = urls.first else { return }
         
-        InstallAppDialog.present(ipaURL: fileURL, from: self) { [weak self] in
-            self?.sideloadApp(at: fileURL) { (result) in
-                debugLog("Sideloaded app at \(fileURL) with result: \(result)")
+        InstallAppDialog.present(
+            ipaURL: fileURL,
+            from: self,
+            onConfirm: { [weak self] in
+                self?.sideloadApp(at: fileURL) { result in
+                    debugLog("Sideloaded app at \(fileURL) with result: \(result)")
+                }
+            },
+            onContainer: { [weak self] in
+                self?.saveAsContainerApp(from: fileURL)
             }
-        }
+        )
     }
 }
 #endif
