@@ -171,7 +171,7 @@ COMMON_BUILD_SETTINGS = \
 	-project AltStore.xcodeproj \
 	-scheme LocalStore \
 	-sdk iphoneos \
-	-configuration $(BUILD_CONFIG) \\
+	-configuration $(BUILD_CONFIG) \
 	-showBuildTimingSummary \
 	CODE_SIGNING_REQUIRED=NO \
 	AD_HOC_CODE_SIGNING_ALLOWED=YES \
