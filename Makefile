@@ -243,7 +243,6 @@ clean-build:
 	@xcodebuild clean -project AltStore.xcodeproj -scheme LocalStore
 
 fakesign-apps:
-	codesign --force --sign - --entitlements BuiltInTunnelExtension/BuiltInTunnelExtension.entitlements LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/BuiltInTunnelExtension.appex/BuiltInTunnelExtension
 	codesign --force --sign - LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/Frameworks/StikJIT.framework/StikJIT
 	codesign --force --sign - LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/StikJITHelper.appex/StikJITHelper
 	codesign --force --sign - --entitlements AltWidget/Resources/ReleaseEntitlements.plist LocalStore.xcarchive/Products/Applications/LocalStore.app/PlugIns/AltWidgetExtension.appex/AltWidgetExtension
