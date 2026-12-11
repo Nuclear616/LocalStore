@@ -33,7 +33,7 @@ struct BuiltInTunnelView: View {
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
 
-                Button("Save Relay Address") {
+                SwiftUI.Button("Save Relay Address") {
                     relayURL = relayURL.trimmingCharacters(in: .whitespacesAndNewlines)
                     validationMessage = normalizedURL == nil
                         ? "Enter a valid HTTPS relay address."
