@@ -955,6 +955,9 @@ private extension MyAppsViewController
             },
             onConfirm: { [weak self] url in
                 self?.sideloadApp(at: url) { _ in }
+            },
+            onContainer: { [weak self] url in
+                self?.saveAsContainerApp(from: url)
             }
         )
     }
