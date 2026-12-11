@@ -63,10 +63,11 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
           key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift', 'scripts/ci/patch_minimuxer_stikjit.py') }}
 
-      - name: Install build tools
+      - name: Verify native signing tools
         run: |
-          if ! command -v ldid >/dev/null 2>&1; then brew install ldid; fi
-          if ! command -v xcbeautify >/dev/null 2>&1; then brew install xcbeautify; fi
+          set -euo pipefail
+          command -v codesign
+          codesign --version
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1.6.0
@@ -125,21 +126,20 @@ jobs:
           ruby scripts/ci/integrate_stikjit_project.rb
           plutil -lint AltStore.xcodeproj/project.pbxproj
 
-      - name: Render canonical LocalStore app icon
+      - name: Verify canonical LocalStore app icon assets
         run: |
-          if ! pkg-config --exists cairo; then brew install cairo; fi
-          python3 -m venv build/icon-venv
-          build/icon-venv/bin/pip install --quiet cairosvg pillow
-          build/icon-venv/bin/python scripts/ci/generate_localstore_icon.py
+          set -euo pipefail
           python3 - <<'PY'
           import json
           from pathlib import Path
           asset = Path("AltStore/Resources/Icons.xcassets/AppIcon.appiconset")
           manifest = json.loads((asset / "Contents.json").read_text())
+          if not (asset / "LocalStoreIcon.svg").is_file():
+              raise SystemExit("Canonical LocalStore SVG master is missing.")
           missing = [entry["filename"] for entry in manifest["images"] if not (asset / entry["filename"]).is_file()]
           if missing:
-              raise SystemExit(f"Missing generated app icon files: {', '.join(missing)}")
-          print("Verified generated LocalStore app icon assets.")
+              raise SystemExit(f"Missing committed app icon files: {', '.join(missing)}")
+          print(f"Verified {len(manifest['images'])} committed LocalStore app icon assets.")
           PY
 
       - name: Resolve Swift package dependencies
