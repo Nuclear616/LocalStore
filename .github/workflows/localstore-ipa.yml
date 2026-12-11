@@ -66,8 +66,9 @@ jobs:
       - name: Verify native signing tools
         run: |
           set -euo pipefail
-          command -v codesign
-          codesign --version
+          codesign_path="$(command -v codesign)"
+          test -x "$codesign_path"
+          echo "Using Apple's native signing tool: $codesign_path"
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1.6.0
