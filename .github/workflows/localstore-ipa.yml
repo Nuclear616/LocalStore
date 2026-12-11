@@ -127,20 +127,60 @@ jobs:
           ruby scripts/ci/integrate_stikjit_project.rb
           plutil -lint AltStore.xcodeproj/project.pbxproj
 
-      - name: Verify canonical LocalStore app icon assets
+      - name: Generate LocalStore app icons from canonical red SVG
         run: |
           set -euo pipefail
+          asset="AltStore/Resources/Icons.xcassets/AppIcon.appiconset"
+          test -s "$asset/LocalStoreIcon.svg"
+          swift - "$asset" <<'SWIFT'
+          import AppKit
+          import Foundation
+
+          let asset = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+          let source = asset.appendingPathComponent("LocalStoreIcon.svg")
+          guard let image = NSImage(contentsOf: source) else {
+              fatalError("Could not decode canonical LocalStoreIcon.svg")
+          }
+          let sizes = [20, 29, 40, 50, 57, 58, 60, 72, 76, 80, 87, 100, 114, 120, 144, 152, 167, 180, 1024]
+          for size in sizes {
+              let pixels = NSBitmapImageRep(
+                  bitmapDataPlanes: nil,
+                  pixelsWide: size,
+                  pixelsHigh: size,
+                  bitsPerSample: 8,
+                  samplesPerPixel: 4,
+                  hasAlpha: true,
+                  isPlanar: false,
+                  colorSpaceName: .deviceRGB,
+                  bytesPerRow: 0,
+                  bitsPerPixel: 0
+              )!
+              let context = NSGraphicsContext(bitmapImageRep: pixels)!
+              NSGraphicsContext.saveGraphicsState()
+              NSGraphicsContext.current = context
+              context.imageInterpolation = .high
+              image.draw(
+                  in: NSRect(x: 0, y: 0, width: size, height: size),
+                  from: NSRect(origin: .zero, size: image.size),
+                  operation: .copy,
+                  fraction: 1.0
+              )
+              context.flushGraphics()
+              NSGraphicsContext.restoreGraphicsState()
+              let output = asset.appendingPathComponent("\\(size).png")
+              try pixels.representation(using: .png, properties: [:])!.write(to: output)
+              print("Generated \\(output.lastPathComponent)")
+          }
+          SWIFT
           python3 - <<'PY'
           import json
           from pathlib import Path
           asset = Path("AltStore/Resources/Icons.xcassets/AppIcon.appiconset")
           manifest = json.loads((asset / "Contents.json").read_text())
-          if not (asset / "LocalStoreIcon.svg").is_file():
-              raise SystemExit("Canonical LocalStore SVG master is missing.")
           missing = [entry["filename"] for entry in manifest["images"] if not (asset / entry["filename"]).is_file()]
           if missing:
-              raise SystemExit(f"Missing committed app icon files: {', '.join(missing)}")
-          print(f"Verified {len(manifest['images'])} committed LocalStore app icon assets.")
+              raise SystemExit(f"Missing generated app icon files: {', '.join(missing)}")
+          print(f"Generated and verified {len(manifest['images'])} LocalStore app icon assets.")
           PY
 
       - name: Resolve Swift package dependencies
