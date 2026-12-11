@@ -1793,6 +1793,63 @@ private extension MyAppsViewController
         self.presentImportDialog(for: url)
     }
 
+
+    /// Saves an IPA into LocalStore's guest-app staging library without installing it as a SpringBoard app.
+    /// Actual in-container execution is provided by the LiveContainer runtime, which is still under development.
+    private func saveAsContainerApp(from sourceURL: URL) {
+        Task { @MainActor in
+            do {
+                let ipaURL: URL
+                if sourceURL.isFileURL {
+                    ipaURL = sourceURL
+                } else {
+                    let (downloadedURL, _) = try await URLSession.shared.download(from: sourceURL)
+                    ipaURL = downloadedURL
+                }
+
+                guard ipaURL.pathExtension.lowercased() == "ipa" else {
+                    throw NSError(domain: "LocalStore.ContainerApps", code: 1, userInfo: [
+                        NSLocalizedDescriptionKey: "The selected file is not an IPA."
+                    ])
+                }
+
+                let appSupport = try FileManager.default.url(
+                    for: .applicationSupportDirectory,
+                    in: .userDomainMask,
+                    appropriateFor: nil,
+                    create: true
+                )
+                let guestAppsDirectory = appSupport
+                    .appendingPathComponent("LocalStore", isDirectory: true)
+                    .appendingPathComponent("GuestApps", isDirectory: true)
+                try FileManager.default.createDirectory(at: guestAppsDirectory, withIntermediateDirectories: true)
+
+                let baseName = sourceURL.deletingPathExtension().lastPathComponent
+                    .replacingOccurrences(of: "/", with: "-")
+                let destinationURL = guestAppsDirectory.appendingPathComponent(
+                    "\\(baseName)-\\(UUID().uuidString.prefix(8)).ipa"
+                )
+                try FileManager.default.copyItem(at: ipaURL, to: destinationURL)
+
+                let alert = UIAlertController(
+                    title: NSLocalizedString("Added to Container Apps", comment: ""),
+                    message: NSLocalizedString("The IPA was saved to LocalStore's guest-app library. Running it inside LocalStore is not available yet; the LiveContainer runtime is still being integrated.", comment: ""),
+                    preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                self.present(alert, animated: true)
+            } catch {
+                let alert = UIAlertController(
+                    title: NSLocalizedString("Couldn't Add Container App", comment: ""),
+                    message: error.localizedDescription,
+                    preferredStyle: .alert
+                )
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                self.present(alert, animated: true)
+            }
+        }
+    }
+
     private func presentImportDialog(for url: URL)
     {
         InstallAppDialog.present(
@@ -1801,7 +1858,10 @@ private extension MyAppsViewController
             onConfirm: { [weak self] in
                 self?.sideloadApp(at: url) { _ in }
             },
-            onCancel: {}
+            onCancel: {},
+            onContainer: { [weak self] in
+                self?.saveAsContainerApp(from: url)
+            }
         )
     }
     
