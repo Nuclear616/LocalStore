@@ -78,7 +78,7 @@ public enum InstallAppDialog {
             onChooseFiles()
 
         case .url:
-            self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm)
+            self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm, onContainer: onContainer)
         }
     }
     
