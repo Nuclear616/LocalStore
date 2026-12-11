@@ -39,7 +39,8 @@ public enum InstallAppDialog {
         barButtonItem: UIBarButtonItem? = nil,
         mode: AppImportSourceMode = UserDefaults.standard.appImportSourceMode,
         onChooseFiles: @escaping () -> Void,
-        onConfirm: @escaping (URL) -> Void
+        onConfirm: @escaping (URL) -> Void,
+        onContainer: @escaping (URL) -> Void = { _ in }
     ) {
         switch mode {
         case .prompt:
@@ -67,7 +68,7 @@ public enum InstallAppDialog {
             #endif
             
             alertController.addAction(UIAlertAction(title: NSLocalizedString("Install from URL", comment: ""), style: .default) { _ in
-                self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm)
+                self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm, onContainer: onContainer)
             })
             alertController.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
             
@@ -83,7 +84,8 @@ public enum InstallAppDialog {
     
     private static func presentURLInputDialog(
         from presentingVC: UIViewController,
-        onConfirm: @escaping (URL) -> Void
+        onConfirm: @escaping (URL) -> Void,
+        onContainer: @escaping (URL) -> Void
     ) {
         let alert = UIAlertController(
             title: NSLocalizedString("Install from URL", comment: ""),
@@ -115,9 +117,11 @@ public enum InstallAppDialog {
                 return
             }
             
-            self.present(ipaURL: url, from: presentingVC) {
+            self.present(ipaURL: url, from: presentingVC, onConfirm: {
                 onConfirm(url)
-            }
+            }, onContainer: {
+                onContainer(url)
+            })
         })
         
         presentingVC.present(alert, animated: true)
@@ -127,7 +131,8 @@ public enum InstallAppDialog {
         ipaURL: URL,
         from presentingViewController: UIViewController? = nil,
         onConfirm: @escaping () -> Void,
-        onCancel: @escaping () -> Void = {}
+        onCancel: @escaping () -> Void = {},
+        onContainer: (() -> Void)? = nil
     ) {
         let message: String
         if ipaURL.isFileURL {
@@ -137,12 +142,31 @@ public enum InstallAppDialog {
             message = String(format: NSLocalizedString("Do you want to continue? This will download and install from:\n%@", comment: ""), ipaURL.absoluteString)
         }
         
-        self.presentConfirmation(
-            message: message,
-            from: presentingViewController,
-            onConfirm: onConfirm,
-            onCancel: onCancel
-        )
+        if let onContainer {
+            let choice = UIAlertController(
+                title: NSLocalizedString("Sideload App", comment: ""),
+                message: NSLocalizedString("Choose how you want to handle this IPA.", comment: ""),
+                preferredStyle: .actionSheet
+            )
+            choice.addAction(UIAlertAction(title: NSLocalizedString("Install Normally", comment: ""), style: .default) { _ in
+                self.presentConfirmation(message: message, from: presentingViewController, onConfirm: onConfirm, onCancel: onCancel)
+            })
+            choice.addAction(UIAlertAction(title: NSLocalizedString("Container App", comment: ""), style: .default) { _ in
+                onContainer()
+            })
+            choice.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel) { _ in
+                onCancel()
+            })
+            let rootVC = presentingViewController ?? UIApplication.shared.topViewController()
+            guard let presentingVC = rootVC else { onCancel(); return }
+            if let popover = choice.popoverPresentationController {
+                popover.sourceView = presentingVC.view
+                popover.sourceRect = CGRect(x: presentingVC.view.bounds.midX, y: presentingVC.view.bounds.midY, width: 1, height: 1)
+            }
+            presentingVC.present(choice, animated: true)
+        } else {
+            self.presentConfirmation(message: message, from: presentingViewController, onConfirm: onConfirm, onCancel: onCancel)
+        }
     }
     
     public static func present(
