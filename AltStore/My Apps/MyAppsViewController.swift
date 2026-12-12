@@ -2826,9 +2826,6 @@ extension MyAppsViewController: UIDocumentPickerDelegate
                 self?.sideloadApp(at: fileURL) { result in
                     debugLog("Sideloaded app at \(fileURL) with result: \(result)")
                 }
-            },
-            onContainer: { [weak self] in
-                self?.saveAsContainerApp(from: fileURL)
             }
         )
     }
