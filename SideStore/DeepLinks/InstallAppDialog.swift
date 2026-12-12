@@ -39,7 +39,7 @@ public enum InstallAppDialog {
         barButtonItem: UIBarButtonItem? = nil,
         mode: AppImportSourceMode = UserDefaults.standard.appImportSourceMode,
         onChooseFiles: @escaping () -> Void,
-        onConfirm: @escaping (URL) -> Void,
+        onConfirm: @escaping (URL) -> Void
     ) {
         switch mode {
         case .prompt:
@@ -77,7 +77,7 @@ public enum InstallAppDialog {
             onChooseFiles()
 
         case .url:
-            self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm, onContainer: onContainer)
+            self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm)
         }
     }
     
