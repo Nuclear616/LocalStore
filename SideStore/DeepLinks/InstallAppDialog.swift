@@ -83,7 +83,7 @@ public enum InstallAppDialog {
     
     private static func presentURLInputDialog(
         from presentingVC: UIViewController,
-        onConfirm: @escaping (URL) -> Void,
+        onConfirm: @escaping (URL) -> Void
     ) {
         let alert = UIAlertController(
             title: NSLocalizedString("Install from URL", comment: ""),
