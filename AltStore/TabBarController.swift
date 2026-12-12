@@ -236,7 +236,7 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
         return support.appendingPathComponent("LocalStore/GuestApps", isDirectory: true)
     }
 
-    private var ipaURLs: [URL] = []
+    private var apps: [GuestAppRecord] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -258,12 +258,13 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
     private func refreshApps() {
         do {
             try FileManager.default.createDirectory(at: guestAppsDirectory, withIntermediateDirectories: true)
-            ipaURLs = try FileManager.default.contentsOfDirectory(
+            let urls = try FileManager.default.contentsOfDirectory(
                 at: guestAppsDirectory,
                 includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
                 options: [.skipsHiddenFiles]
             ).filter { $0.pathExtension.lowercased() == "ipa" }
              .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            apps = urls.map { GuestAppRecord(url: $0, metadata: GuestAppMetadata.read(from: $0)) }
             tableView.reloadData()
         } catch {
             debugLog("[ContainerApps] Could not load guest IPA library: \\(error)")
@@ -301,16 +302,18 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return ipaURLs.count
+        return apps.count
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "ContainerAppCell", for: indexPath)
         var content = cell.defaultContentConfiguration()
-        content.image = UIImage(systemName: "app.dashed")
+        let app = apps[indexPath.row]
+        content.image = app.metadata.icon ?? UIImage(systemName: "app.dashed")
         content.imageProperties.tintColor = .altPrimary
-        content.text = ipaURLs[indexPath.row].deletingPathExtension().lastPathComponent
-        content.secondaryText = "IPA • Guest app"
+        content.imageProperties.maximumSize = CGSize(width: 44, height: 44)
+        content.text = app.metadata.displayName
+        content.secondaryText = app.metadata.bundleIdentifier ?? "Guest IPA"
         cell.contentConfiguration = content
         cell.backgroundColor = .secondarySystemGroupedBackground
         cell.accessoryType = .disclosureIndicator
@@ -319,9 +322,10 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        let app = apps[indexPath.row]
         let alert = UIAlertController(
-            title: "Guest Runtime Not Ready",
-            message: "This IPA is stored in Container Apps, but LocalStore cannot launch it yet. The LiveContainer LiveProcess and TweakLoader runtime still needs to be integrated.",
+            title: app.metadata.displayName,
+            message: "The guest runtime is not connected yet. This app is imported and identified correctly, but launch support is not enabled until the LiveContainer bootstrap and guest loader are integrated.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default))
@@ -332,7 +336,7 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
         let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
             guard let self else { completion(false); return }
             do {
-                try FileManager.default.removeItem(at: self.ipaURLs[indexPath.row])
+                try FileManager.default.removeItem(at: self.apps[indexPath.row].url)
                 self.refreshApps()
                 completion(true)
             } catch {
@@ -347,12 +351,12 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return ipaURLs.isEmpty ? nil : "Imported Apps"
+        return apps.isEmpty ? nil : "Imported Apps"
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        return ipaURLs.isEmpty
-            ? "Tap + to add an IPA. Apps are kept here separately from normally installed apps."
+        return apps.isEmpty
+            ? "Tap + to add an IPA. App names and icons are read from each IPA automatically."
             : "Container Apps are stored separately and do not consume a normal SpringBoard installation slot."
     }
 }
