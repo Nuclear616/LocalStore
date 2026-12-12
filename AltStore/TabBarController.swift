@@ -4,6 +4,7 @@
 //
 
 @preconcurrency import UIKit
+import UniformTypeIdentifiers
 
 final class TabBarController: UITabBarController
 {
@@ -74,10 +75,25 @@ final class TabBarController: UITabBarController
         browseNavigationController.tabBarItem = UITabBarItem(title: "Browse", image: UIImage(systemName: "safari"), selectedImage: UIImage(systemName: "safari.fill"))
         sourcesNavigationController.tabBarItem = UITabBarItem(title: "Sources", image: UIImage(systemName: "square.stack.3d.up"), selectedImage: UIImage(systemName: "square.stack.3d.up.fill"))
 
-        self.viewControllers = [myAppsNavigationController, browseNavigationController, sourcesNavigationController]
+        let containerAppsViewController = ContainerAppsViewController(style: .insetGrouped)
+        containerAppsViewController.title = "Container Apps"
+        let containerAppsNavigationController = UINavigationController(rootViewController: containerAppsViewController)
+        containerAppsNavigationController.navigationBar.standardAppearance = navigationAppearance
+        containerAppsNavigationController.navigationBar.scrollEdgeAppearance = navigationAppearance
+        containerAppsNavigationController.navigationBar.compactAppearance = navigationAppearance
+        containerAppsNavigationController.navigationBar.tintColor = .altPrimary
+        containerAppsNavigationController.navigationBar.barStyle = .black
+        containerAppsNavigationController.view.backgroundColor = .altBackground
+
+        containerAppsNavigationController.tabBarItem = UITabBarItem(
+            title: "Container Apps",
+            image: UIImage(systemName: "shippingbox"),
+            selectedImage: UIImage(systemName: "shippingbox.fill")
+        )
+        self.viewControllers = [containerAppsNavigationController, myAppsNavigationController, browseNavigationController, sourcesNavigationController]
         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
 
-        for navigationController in [myAppsNavigationController, browseNavigationController, sourcesNavigationController] {
+        for navigationController in [containerAppsNavigationController, myAppsNavigationController, browseNavigationController, sourcesNavigationController] {
             guard let rootViewController = navigationController.viewControllers.first else { continue }
             self.installAccountButton(on: rootViewController)
         }
@@ -196,16 +212,147 @@ extension TabBarController
             self.sourcesViewController?.deepLinkSourceURL = sourceURL
         }
 
-        self.selectedIndex = 2
+        self.selectedIndex = 3
     }
 
     @objc private func importApp(_ notification: Notification)
     {
-        self.selectedIndex = 0
+        self.selectedIndex = 1
     }
 
     @objc private func openErrorLog(_ notification: Notification)
     {
         self.presentSettings(startSignIn: false)
+    }
+}
+
+
+/// A first-class library for IPAs staged for the LiveContainer-style guest runtime.
+/// The guest loader is deliberately not simulated here: launching remains unavailable
+/// until LiveProcess and TweakLoader are integrated and verified in the host process.
+final class ContainerAppsViewController: UITableViewController, UIDocumentPickerDelegate {
+    private var guestAppsDirectory: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return support.appendingPathComponent("LocalStore/GuestApps", isDirectory: true)
+    }
+
+    private var ipaURLs: [URL] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.backgroundColor = .altBackground
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "ContainerAppCell")
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .add,
+            target: self,
+            action: #selector(importIPA)
+        )
+        refreshApps()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshApps()
+    }
+
+    private func refreshApps() {
+        do {
+            try FileManager.default.createDirectory(at: guestAppsDirectory, withIntermediateDirectories: true)
+            ipaURLs = try FileManager.default.contentsOfDirectory(
+                at: guestAppsDirectory,
+                includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
+                options: [.skipsHiddenFiles]
+            ).filter { $0.pathExtension.lowercased() == "ipa" }
+             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            tableView.reloadData()
+        } catch {
+            debugLog("[ContainerApps] Could not load guest IPA library: \\(error)")
+        }
+    }
+
+    @objc private func importIPA() {
+        let ipaType = UTType(filenameExtension: "ipa") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [ipaType], asCopy: true)
+        picker.delegate = self
+        picker.allowsMultipleSelection = true
+        present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        do {
+            try FileManager.default.createDirectory(at: guestAppsDirectory, withIntermediateDirectories: true)
+            for sourceURL in urls {
+                let hasAccess = sourceURL.startAccessingSecurityScopedResource()
+                defer { if hasAccess { sourceURL.stopAccessingSecurityScopedResource() } }
+                guard sourceURL.pathExtension.lowercased() == "ipa" else { continue }
+                let base = sourceURL.deletingPathExtension().lastPathComponent
+                    .replacingOccurrences(of: "/", with: "-")
+                let destination = guestAppsDirectory.appendingPathComponent(
+                    "\\(base)-\\(UUID().uuidString.prefix(8)).ipa"
+                )
+                try FileManager.default.copyItem(at: sourceURL, to: destination)
+            }
+            refreshApps()
+        } catch {
+            let alert = UIAlertController(title: "Import Failed", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return ipaURLs.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "ContainerAppCell", for: indexPath)
+        var content = cell.defaultContentConfiguration()
+        content.image = UIImage(systemName: "app.dashed")
+        content.imageProperties.tintColor = .altPrimary
+        content.text = ipaURLs[indexPath.row].deletingPathExtension().lastPathComponent
+        content.secondaryText = "IPA • Guest app"
+        cell.contentConfiguration = content
+        cell.backgroundColor = .secondarySystemGroupedBackground
+        cell.accessoryType = .disclosureIndicator
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        let alert = UIAlertController(
+            title: "Guest Runtime Not Ready",
+            message: "This IPA is stored in Container Apps, but LocalStore cannot launch it yet. The LiveContainer LiveProcess and TweakLoader runtime still needs to be integrated.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
+    override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
+            guard let self else { completion(false); return }
+            do {
+                try FileManager.default.removeItem(at: self.ipaURLs[indexPath.row])
+                self.refreshApps()
+                completion(true)
+            } catch {
+                completion(false)
+            }
+        }
+        return UISwipeActionsConfiguration(actions: [delete])
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfSectionsIn section: Int) -> Int {
+        return 1
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        return ipaURLs.isEmpty ? nil : "Imported Apps"
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        return ipaURLs.isEmpty
+            ? "Tap + to add an IPA. Apps are kept here separately from normally installed apps."
+            : "Container Apps are stored separately and do not consume a normal SpringBoard installation slot."
     }
 }
