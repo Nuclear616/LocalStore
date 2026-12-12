@@ -342,7 +342,7 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
         return UISwipeActionsConfiguration(actions: [delete])
     }
 
-    override func tableView(_ tableView: UITableView, numberOfSectionsIn section: Int) -> Int {
+    override func numberOfSections(in tableView: UITableView) -> Int {
         return 1
     }
 
