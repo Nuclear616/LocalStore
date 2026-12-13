@@ -186,6 +186,7 @@ build:
 	@echo ">>>>>>>>> BUILD_CONFIG is set to '$(BUILD_CONFIG)', Building for $(BUILD_CONFIG) mode! <<<<<<<<<<"
 	@echo ""
 	@xcodebuild archive -archivePath ./LocalStore.xcarchive -derivedDataPath ./build/DerivedData \
+		-showBuildTimingSummary COMPILER_INDEX_STORE_ENABLE=NO \
 		$(COMMON_BUILD_SETTINGS)
 
 build-and-test:
