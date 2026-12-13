@@ -1,13 +1,16 @@
 import Foundation
 import ZIPFoundation
 
-/// Unpacks an imported IPA into the private guest-runtime staging area.
-/// This is preparation only; launching still requires the LiveContainer bootstrap.
+/// Prepares an IPA in the directory layout consumed by LiveContainer's
+/// LCBootstrap.m. The bootstrap expects Documents/Applications/<selected>/
+/// to be the guest .app bundle itself, with LCAppInfo.plist beside Info.plist.
 struct GuestAppInstaller {
     struct Installation {
         let appURL: URL
         let bundleIdentifier: String
         let displayName: String
+        let launchIdentifier: String
+        let containerIdentifier: String
     }
 
     enum InstallError: LocalizedError {
@@ -53,39 +56,38 @@ struct GuestAppInstaller {
             throw InstallError.missingBundleIdentifier
         }
 
-        let appPath = String(infoEntry.path.dropLast("Info.plist".count))
-        let root = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LocalStore/GuestRuntime/Applications", isDirectory: true)
-        try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
-
+        // Keep the selected identifier as a safe single path component. The
+        // LiveContainer bootstrap reads the bundle directly from this folder.
         let safeID = bundleID.replacingOccurrences(
             of: "[^A-Za-z0-9.-]", with: "_", options: .regularExpression
         )
-        let destination = root.appendingPathComponent(
-            "\(safeID)-\(UUID().uuidString)", isDirectory: true
-        )
-        let appDestination = destination.appendingPathComponent(
-            URL(fileURLWithPath: appPath).lastPathComponent, isDirectory: true
-        )
+        let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let applications = documents.appendingPathComponent("Applications", isDirectory: true)
+        try fileManager.createDirectory(at: applications, withIntermediateDirectories: true)
+        let appDestination = applications.appendingPathComponent(safeID, isDirectory: true)
+
+        if fileManager.fileExists(atPath: appDestination.path) {
+            try fileManager.removeItem(at: appDestination)
+        }
         try fileManager.createDirectory(at: appDestination, withIntermediateDirectories: true)
 
+        let appPath = String(infoEntry.path.dropLast("Info.plist".count))
         do {
             for entry in archive where entry.path.hasPrefix(appPath) {
                 let relativePath = String(entry.path.dropFirst(appPath.count))
                 guard !relativePath.isEmpty else { continue }
                 let components = relativePath.split(separator: "/")
-                guard !components.contains(".."),
-                      !relativePath.hasPrefix("/") else {
+                guard !components.contains(".."), !relativePath.hasPrefix("/") else {
                     throw InstallError.unsafeArchivePath(entry.path)
                 }
 
-                let outputURL = appDestination.appendingPathComponent(relativePath)
-                    .standardizedFileURL
+                let outputURL = appDestination.appendingPathComponent(relativePath).standardizedFileURL
                 let basePath = appDestination.standardizedFileURL.path + "/"
                 guard outputURL.path.hasPrefix(basePath) else {
                     throw InstallError.unsafeArchivePath(entry.path)
                 }
 
+                // Symlinks from an untrusted IPA are intentionally not restored.
                 if entry.type == .symlink { continue }
                 if entry.type == .directory {
                     try fileManager.createDirectory(at: outputURL, withIntermediateDirectories: true)
@@ -98,20 +100,55 @@ struct GuestAppInstaller {
                 }
             }
 
-            let installedInfo = appDestination.appendingPathComponent("Info.plist")
-            guard fileManager.fileExists(atPath: installedInfo.path) else {
+            guard fileManager.fileExists(atPath: appDestination.appendingPathComponent("Info.plist").path) else {
                 throw InstallError.invalidInfoPlist
             }
+
+            // LiveContainer's guest bootstrap requires a data UUID and a
+            // container record even for a newly imported guest.
+            let containerID = UUID().uuidString
+            let dataRoot = documents
+                .appendingPathComponent("Data", isDirectory: true)
+                .appendingPathComponent("Application", isDirectory: true)
+                .appendingPathComponent(containerID, isDirectory: true)
+            for path in ["Library/Caches", "Library/Cookies", "Documents", "SystemData"] {
+                try fileManager.createDirectory(
+                    at: dataRoot.appendingPathComponent(path, isDirectory: true),
+                    withIntermediateDirectories: true
+                )
+            }
+
+            let guestInfo: [String: Any] = [
+                "LCDataUUID": containerID,
+                "LCContainers": [[
+                    "folderName": containerID,
+                    "name": "Default",
+                    "isolateAppGroup": false
+                ]],
+                "LCPatchRevision": 0,
+                "is32bit": false,
+                "dontInjectTweakLoader": true,
+                "dontLoadTweakLoader": true,
+                "dontSign": true
+            ]
+            let guestInfoURL = appDestination.appendingPathComponent("LCAppInfo.plist")
+            let guestInfoData = try PropertyListSerialization.data(
+                fromPropertyList: guestInfo, format: .xml, options: 0
+            )
+            try guestInfoData.write(to: guestInfoURL, options: .atomic)
+
             let displayName = (info["CFBundleDisplayName"] as? String)
                 ?? (info["CFBundleName"] as? String)
                 ?? bundleID
             return Installation(
                 appURL: appDestination,
                 bundleIdentifier: bundleID,
-                displayName: displayName
+                displayName: displayName,
+                launchIdentifier: safeID,
+                containerIdentifier: containerID
             )
         } catch {
-            try? fileManager.removeItem(at: destination)
+            try? fileManager.removeItem(at: appDestination)
             throw error
         }
     }
