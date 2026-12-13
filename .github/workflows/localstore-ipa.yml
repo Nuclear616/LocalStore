@@ -75,12 +75,20 @@ jobs:
         with:
           xcode-version: "26.6.0"
 
+      - name: Restore precompiled LiveContainer runtime
+        id: livecontainer-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/LiveContainerRuntime
+          key: localstore-livecontainer-3.7.0-13a4da60dc9d7aa84ceb8d5479a2248ba05a0def-xcode-26.6-macos-26-intel-arm64-v1
+
       - name: Build pinned LiveContainer ZSign runtime
+        if: steps.livecontainer-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           source_dir="$RUNNER_TEMP/livecontainer-zsign"
           derived_dir="$RUNNER_TEMP/livecontainer-zsign-derived"
-          runtime_dir="$RUNNER_TEMP/localstore-zsign-runtime"
+          runtime_dir="$GITHUB_WORKSPACE/build/LiveContainerRuntime"
           git clone --depth 1 --branch 3.7.0 --recurse-submodules https://github.com/LiveContainer/LiveContainer.git "$source_dir"
           expected_commit="13a4da60dc9d7aa84ceb8d5479a2248ba05a0def"
           # Fix an upstream chained-comparison typo rejected by current Clang.
@@ -123,11 +131,12 @@ jobs:
           otool -L "$runtime_dir/ZSign.dylib"
 
       - name: Build pinned LiveContainer bootstrap and guest loaders
+        if: steps.livecontainer-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           source_dir="$RUNNER_TEMP/livecontainer-zsign"
           derived_dir="$RUNNER_TEMP/livecontainer-zsign-derived"
-          runtime_dir="$RUNNER_TEMP/localstore-guest-runtime"
+          runtime_dir="$GITHUB_WORKSPACE/build/LiveContainerRuntime"
           mkdir -p "$runtime_dir"
 
           # These are the actual upstream runtime products. LCBootstrap.m is
@@ -183,6 +192,28 @@ jobs:
           file "$runtime_dir/TweakLoader.dylib"
           file "$runtime_dir/LiveProcess.appex/LiveProcess"
           echo "Built and validated upstream LiveContainerShared, TweakLoader, and LiveProcess products."
+
+      - name: Verify restored or newly built LiveContainer runtime
+        run: |
+          set -euo pipefail
+          runtime_dir="$GITHUB_WORKSPACE/build/LiveContainerRuntime"
+          test -s "$runtime_dir/ZSign.dylib"
+          test -s "$runtime_dir/LiveContainerShared.framework/LiveContainerShared"
+          test -s "$runtime_dir/TweakLoader.dylib"
+          test -s "$runtime_dir/LiveProcess.appex/LiveProcess"
+          echo "All precompiled LiveContainer runtime components are present."
+          file "$runtime_dir/ZSign.dylib"
+          file "$runtime_dir/LiveContainerShared.framework/LiveContainerShared"
+          file "$runtime_dir/TweakLoader.dylib"
+          file "$runtime_dir/LiveProcess.appex/LiveProcess"
+
+      - name: Save precompiled LiveContainer runtime
+        if: steps.livecontainer-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/LiveContainerRuntime
+          key: localstore-livecontainer-3.7.0-13a4da60dc9d7aa84ceb8d5479a2248ba05a0def-xcode-26.6-macos-26-intel-arm64-v1
+
       - name: Download StikJIT XCFramework
         run: |
           set -euo pipefail
@@ -292,7 +323,7 @@ jobs:
         if: steps.package.outcome == 'success'
         run: |
           set -euo pipefail
-          runtime_dir="$RUNNER_TEMP/localstore-zsign-runtime"
+          runtime_dir="$GITHUB_WORKSPACE/build/LiveContainerRuntime"
           test -s "$runtime_dir/ZSign.dylib"
           staging_dir="$(mktemp -d)"
           trap 'rm -rf "$staging_dir"' EXIT
@@ -301,7 +332,7 @@ jobs:
           test -d "$app"
           mkdir -p "$app/Frameworks"
           cp "$runtime_dir/ZSign.dylib" "$app/Frameworks/ZSign.dylib"
-          guest_runtime="$RUNNER_TEMP/localstore-guest-runtime"
+          guest_runtime="$GITHUB_WORKSPACE/build/LiveContainerRuntime"
           test -s "$guest_runtime/LiveContainerShared.framework/LiveContainerShared"
           test -s "$guest_runtime/TweakLoader.dylib"
           test -s "$guest_runtime/LiveProcess.appex/LiveProcess"
