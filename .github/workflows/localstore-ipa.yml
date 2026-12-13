@@ -37,6 +37,12 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      # Xcode's incremental build database compares source mtimes. Restore the
+      # committed timestamps so unchanged files remain eligible for reuse.
+      - name: Restore source modification times for incremental Xcode builds
+        uses: chetan/git-restore-mtime-action@v2
+
+
       - name: Patch Minimuxer with StikJIT launch-by-bundle-ID API
         run: |
           set -euo pipefail
@@ -55,13 +61,17 @@ jobs:
           test "$ORG_IDENTIFIER" = "com.nuclearcorez" || { echo "Unexpected ORG_IDENTIFIER: $ORG_IDENTIFIER"; exit 1; }
           echo "Verified bundle identifier prefix: $ORG_IDENTIFIER"
 
-      - name: Cache Xcode DerivedData and Swift packages
-        uses: actions/cache@v4
+      - name: Restore Xcode DerivedData and Swift package cache
+        id: xcode-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             build/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.pbxproj', 'AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved', 'Dependencies/SideSign/Package.swift', 'Dependencies/SideSign/Sources/**/*.swift', 'Dependencies/minimuxer/Package.swift', 'scripts/ci/patch_minimuxer_stikjit.py') }}
+          key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved') }}-
+            localstore-xcode-26.6-${{ runner.os }}-
 
       - name: Verify native signing tools
         run: |
@@ -302,6 +312,18 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/ci/workflow.py archive-build
+
+      # Save even when archive fails: partially completed compile products are
+      # useful to the next run. Cache keys are per commit; restore-keys above
+      # always falls back to the latest compatible prior build.
+      - name: Save Xcode incremental build cache
+        if: always() && hashFiles('build/DerivedData/**') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+          key: localstore-xcode-26.6-${{ runner.os }}-${{ hashFiles('AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', '**/Package.resolved') }}-${{ github.sha }}
 
       - name: Fake-sign archived app components
         id: sign
