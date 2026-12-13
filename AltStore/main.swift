@@ -9,13 +9,15 @@ if UserDefaults.standard.string(forKey: "selected") != nil {
     let frameworkURL = Bundle.main.bundleURL
         .appendingPathComponent("Frameworks/LiveContainerShared.framework/LiveContainerShared")
     guard let handle = dlopen(frameworkURL.path, RTLD_NOW | RTLD_GLOBAL) else {
-        NSLog("[LocalStore GuestRuntime] Could not load LiveContainerShared: %s", dlerror() ?? "unknown error")
+        let message = dlerror().map { String(cString: $0) } ?? "unknown error"
+        NSLog("[LocalStore GuestRuntime] Could not load LiveContainerShared: %@", message)
         UserDefaults.standard.removeObject(forKey: "selected")
         UserDefaults.standard.removeObject(forKey: "selectedContainer")
         exit(78)
     }
     guard let symbol = dlsym(handle, "LiveContainerMain") else {
-        NSLog("[LocalStore GuestRuntime] LiveContainerMain export missing: %s", dlerror() ?? "unknown error")
+        let message = dlerror().map { String(cString: $0) } ?? "unknown error"
+        NSLog("[LocalStore GuestRuntime] LiveContainerMain export missing: %@", message)
         UserDefaults.standard.removeObject(forKey: "selected")
         UserDefaults.standard.removeObject(forKey: "selectedContainer")
         exit(79)
