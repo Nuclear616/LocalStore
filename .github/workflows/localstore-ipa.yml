@@ -317,7 +317,8 @@ jobs:
       # useful to the next run. Cache keys are per commit; restore-keys above
       # always falls back to the latest compatible prior build.
       - name: Save Xcode incremental build cache
-        if: always() && hashFiles('build/DerivedData/**') != ''
+        if: always()
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: |
