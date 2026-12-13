@@ -83,6 +83,22 @@ jobs:
           runtime_dir="$RUNNER_TEMP/localstore-zsign-runtime"
           git clone --depth 1 --branch 3.7.0 --recurse-submodules https://github.com/LiveContainer/LiveContainer.git "$source_dir"
           expected_commit="13a4da60dc9d7aa84ceb8d5479a2248ba05a0def"
+          # Fix an upstream chained-comparison typo rejected by current Clang.
+          python3 - "$source_dir/LiveContainer/LCBootstrap.m" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          broken = "for(int i = 0; i < header->ncmds > 0; ++i) {"
+          fixed = "for(int i = 0; i < header->ncmds; ++i) {"
+          if fixed in source:
+              print("LiveContainer bootstrap comparison already fixed.")
+          elif source.count(broken) == 1:
+              path.write_text(source.replace(broken, fixed, 1))
+              print("Patched LCBootstrap.m chained comparison.")
+          else:
+              raise SystemExit("Expected exactly one upstream LCBootstrap.m comparison typo; refusing an unsafe patch.")
+          PY
           actual_commit="$(git -C "$source_dir" rev-parse HEAD)"
           test "$actual_commit" = "$expected_commit" || { echo "Unexpected LiveContainer source commit: $actual_commit"; exit 1; }
           xcodebuild \
