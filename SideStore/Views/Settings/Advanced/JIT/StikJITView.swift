@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import Darwin
 
 private struct StikJITAppItem: Identifiable {
     let id: String
@@ -10,9 +11,19 @@ private struct StikJITAppItem: Identifiable {
     let script: String
 }
 
+private struct StikJITContainerAppItem: Identifiable {
+    let id: String
+    let url: URL
+    let name: String
+    let bundleIdentifier: String
+    let icon: UIImage?
+}
+
 @MainActor
 struct StikJITView: View {
     @State private var apps: [StikJITAppItem] = []
+    @State private var containerApps: [StikJITContainerAppItem] = []
+    @AppStorage("stikJITExperimentalContainerAppsEnabled") private var experimentalContainerAppsEnabled = false
     @State private var isLoading = true
     @State private var busyBundleID: String?
     @State private var isPreparing = false
@@ -83,6 +94,65 @@ struct StikJITView: View {
                 Text("Device Setup")
             } footer: {
                 Text("Requirements: iOS 17.4 or later, Developer Mode, a valid RemotePairing file, and a target app signed with get-task-allow. StikJIT uses its default Remote Pairing endpoint and port discovery. Remote relay support is under development; the old Built-In VPN path is no longer used. Apple ID sign-in and app signing use direct HTTPS and do not require a relay.")
+            }
+
+            Section {
+                Toggle("Experimental Container App Support", isOn: $experimentalContainerAppsEnabled)
+                if experimentalContainerAppsEnabled {
+                    if containerApps.isEmpty {
+                        Text("No imported Container Apps. Import an IPA from the Container Apps tab first.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(containerApps) { app in
+                            SwiftUI.Button {
+                                enableJIT(forContainerApp: app)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Group {
+                                        if let icon = app.icon {
+                                            Image(uiImage: icon).resizable().scaledToFit()
+                                        } else {
+                                            Image(systemName: "shippingbox.fill").resizable().scaledToFit().padding(8)
+                                        }
+                                    }
+                                    .frame(width: 42, height: 42)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(app.name).font(.body.weight(.semibold))
+                                        Text(app.bundleIdentifier)
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                        Text("Enable JIT for LiveContainer host")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer(minLength: 6)
+                                    if busyBundleID == app.id {
+                                        ProgressView()
+                                    } else {
+                                        Text("Enable JIT")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 7)
+                                            .background(Color(red: 0.95, green: 0.05, blue: 0.16), in: Capsule())
+                                    }
+                                }
+                                .padding(.vertical, 3)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(busyBundleID != nil || isPreparing || !StikJITPairingStore.hasPairingFile || StikJITHelperClient.unavailableReason != nil)
+                        }
+                    }
+                }
+            } header: {
+                Text("LiveContainer (Experimental)")
+            } footer: {
+                Text("LiveContainer runs guest code inside its host process rather than as a separately registered iOS app. This option applies JIT to LocalStore's host process so a guest runtime can use it. It does not itself launch a guest app; the LiveContainer guest loader must be present and the guest must be started separately. Requires a valid pairing file and a host signed with get-task-allow.")
             }
 
             Section {
@@ -161,6 +231,7 @@ struct StikJITView: View {
         .task {
             syncPairingFileQuietly()
             await loadApps()
+            await loadContainerApps()
         }
         .fileImporter(
             isPresented: $isImportingPairingFile,
@@ -234,6 +305,73 @@ struct StikJITView: View {
             apps = items
         } catch {
             operationError = "Could not load LocalStore's installed app list: \(error.localizedDescription)"
+        }
+    }
+
+    private var guestAppsDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LocalStore/GuestApps", isDirectory: true)
+    }
+
+    @MainActor
+    private func loadContainerApps() async {
+        do {
+            try FileManager.default.createDirectory(at: guestAppsDirectory, withIntermediateDirectories: true)
+            let urls = try FileManager.default.contentsOfDirectory(
+                at: guestAppsDirectory,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            ).filter { $0.pathExtension.lowercased() == "ipa" }
+            containerApps = urls.map { url in
+                let metadata = GuestAppMetadata.read(from: url)
+                return StikJITContainerAppItem(
+                    id: url.path,
+                    url: url,
+                    name: metadata.displayName,
+                    bundleIdentifier: metadata.bundleIdentifier ?? "Unknown bundle identifier",
+                    icon: metadata.icon
+                )
+            }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        } catch {
+            operationError = "Could not load Container Apps for experimental JIT: \\(error.localizedDescription)"
+        }
+    }
+
+    /// LiveContainer guests are loaded into the host process. The PID to attach
+    /// to is therefore LocalStore's process, not the guest IPA's bundle ID.
+    /// The helper extension performs the attach from a separate process.
+    private func enableJIT(forContainerApp app: StikJITContainerAppItem) {
+        guard StikJITPairingStore.hasPairingFile else {
+            operationError = "Import or sync a RemotePairing file first."
+            return
+        }
+        guard StikJITHelperClient.unavailableReason == nil else {
+            operationError = StikJITHelperClient.unavailableReason
+            return
+        }
+        busyBundleID = app.id
+        statusMessage = "Enabling JIT for the LocalStore guest host before running \\(app.name)…"
+        Task {
+            do {
+                let data = try Data(contentsOf: StikJITPairingStore.pairingFileURL)
+                let hostPID = getpid()
+                let request = StikJITHelperRequest.enable(
+                    targetPID: hostPID,
+                    pairingData: data,
+                    script: Self.defaultScriptName,
+                    forceScript: forceScript
+                )
+                let response = try await send(request)
+                txmPresent = response.txmPresent
+                guard response.success else {
+                    throw NSError(domain: "LocalStore.StikJIT", code: 16,
+                                  userInfo: [NSLocalizedDescriptionKey: response.message])
+                }
+                statusMessage = "JIT enabled for LocalStore host process (PID \\(hostPID)). Start \\(app.name) from Container Apps."
+            } catch {
+                operationError = error.localizedDescription
+            }
+            busyBundleID = nil
         }
     }
 
