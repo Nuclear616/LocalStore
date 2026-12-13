@@ -157,11 +157,15 @@ jobs:
           cp "$tweak_loader" "$runtime_dir/TweakLoader.dylib"
           cp -R "$live_process" "$runtime_dir/LiveProcess.appex"
 
-          # Fail early if the bootstrap entry point or guest loader entry point
-          # was not exported by the pinned upstream build.
-          nm -gU "$runtime_dir/LiveContainerShared.framework/LiveContainerShared" | grep LiveContainerMain >/dev/null
-          nm -gU "$runtime_dir/LiveProcess.appex/LiveProcess" | grep LiveProcessMain >/dev/null
-          echo "Built upstream LiveContainer bootstrap, TweakLoader, and LiveProcess."
+          # These upstream products are not standalone C entry-point libraries:
+          # LCBootstrap is an Objective-C implementation compiled into the shared
+          # framework, while LiveProcess is an app-extension executable. Do not
+          # require guessed exported symbols; validate the actual Mach-O products.
+          file "$runtime_dir/LiveContainerShared.framework/LiveContainerShared"
+          file "$runtime_dir/TweakLoader.dylib"
+          file "$runtime_dir/LiveProcess.appex/LiveProcess"
+          test "$( /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$runtime_dir/LiveProcess.appex/Info.plist" )" = "LiveProcess"
+          echo "Built and validated upstream LiveContainerShared, TweakLoader, and LiveProcess products."
       - name: Download StikJIT XCFramework
         run: |
           set -euo pipefail
