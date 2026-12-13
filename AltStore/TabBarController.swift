@@ -323,13 +323,33 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let app = apps[indexPath.row]
-        let alert = UIAlertController(
-            title: app.metadata.displayName,
-            message: "The guest runtime is not connected yet. This app is imported and identified correctly, but launch support is not enabled until the LiveContainer bootstrap and guest loader are integrated.",
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
-        present(alert, animated: true)
+        do {
+            let installation = try GuestAppInstaller().prepare(from: app.url)
+            UserDefaults.standard.set(installation.launchIdentifier, forKey: "selected")
+            UserDefaults.standard.set(installation.containerIdentifier, forKey: "selectedContainer")
+
+            let alert = UIAlertController(
+                title: "Launch \(installation.displayName)?",
+                message: "The LiveContainer guest bootstrap is staged. LocalStore must close and be reopened so the bootstrap can take over the process before the normal LocalStore interface starts.",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "Not Now", style: .cancel) { _ in
+                UserDefaults.standard.removeObject(forKey: "selected")
+                UserDefaults.standard.removeObject(forKey: "selectedContainer")
+            })
+            alert.addAction(UIAlertAction(title: "Close LocalStore", style: .default) { _ in
+                exit(0)
+            })
+            present(alert, animated: true)
+        } catch {
+            let alert = UIAlertController(
+                title: "Guest Preparation Failed",
+                message: error.localizedDescription,
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
     }
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
