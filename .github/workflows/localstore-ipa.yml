@@ -143,7 +143,9 @@ jobs:
 
           # Fail early if the bootstrap entry point or guest loader entry point
           # was not exported by the pinned upstream build.
-          nm -gU "$runtime_dir/LiveContainerShared.framework/LiveContainerShared" | grep -Eq '[[:space:]]_LiveContainerMain
+          nm -gU "$runtime_dir/LiveContainerShared.framework/LiveContainerShared" | grep LiveContainerMain >/dev/null
+          nm -gU "$runtime_dir/LiveProcess.appex/LiveProcess" | grep LiveProcessMain >/dev/null
+          echo "Built upstream LiveContainer bootstrap, TweakLoader, and LiveProcess."
       - name: Download StikJIT XCFramework
         run: |
           set -euo pipefail
