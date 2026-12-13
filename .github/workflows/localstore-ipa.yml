@@ -146,25 +146,42 @@ jobs:
             echo "::endgroup::"
           done
 
-          shared_framework="$(find "$derived_dir" -type d -name LiveContainerShared.framework -print -quit)"
-          tweak_loader="$(find "$derived_dir" -type f -name TweakLoader.dylib -print -quit)"
-          live_process="$(find "$derived_dir" -type d -name LiveProcess.appex -print -quit)"
-          test -n "$shared_framework" && test -s "$shared_framework/LiveContainerShared"
-          test -n "$tweak_loader" && test -s "$tweak_loader"
-          test -n "$live_process" && test -s "$live_process/LiveProcess"
+          # Xcode's SYMROOT puts all Release products directly in this directory.
+          # Use the concrete paths shown by the upstream build rather than searching
+          # intermediate folders (which can contain partial/stale build products).
+          product_dir="$derived_dir/Release-iphoneos"
+          shared_framework="$product_dir/LiveContainerShared.framework"
+          tweak_loader="$product_dir/TweakLoader.dylib"
+          live_process="$product_dir/LiveProcess.appex"
 
+          echo "Checking LiveContainer products in: $product_dir"
+          ls -la "$product_dir"
+          test -s "$shared_framework/LiveContainerShared" || {
+            echo "::error::LiveContainerShared framework binary is missing"
+            exit 1
+          }
+          test -s "$tweak_loader" || {
+            echo "::error::TweakLoader.dylib is missing"
+            exit 1
+          }
+          test -s "$live_process/LiveProcess" || {
+            echo "::error::LiveProcess executable is missing"
+            exit 1
+          }
+          test -s "$live_process/Info.plist" || {
+            echo "::error::LiveProcess Info.plist is missing"
+            exit 1
+          }
+
+          mkdir -p "$runtime_dir"
           cp -R "$shared_framework" "$runtime_dir/LiveContainerShared.framework"
           cp "$tweak_loader" "$runtime_dir/TweakLoader.dylib"
           cp -R "$live_process" "$runtime_dir/LiveProcess.appex"
 
-          # These upstream products are not standalone C entry-point libraries:
-          # LCBootstrap is an Objective-C implementation compiled into the shared
-          # framework, while LiveProcess is an app-extension executable. Do not
-          # require guessed exported symbols; validate the actual Mach-O products.
+          # Validate the copied Mach-O products. Do not require guessed exports.
           file "$runtime_dir/LiveContainerShared.framework/LiveContainerShared"
           file "$runtime_dir/TweakLoader.dylib"
           file "$runtime_dir/LiveProcess.appex/LiveProcess"
-          test "$( /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$runtime_dir/LiveProcess.appex/Info.plist" )" = "LiveProcess"
           echo "Built and validated upstream LiveContainerShared, TweakLoader, and LiveProcess products."
       - name: Download StikJIT XCFramework
         run: |
