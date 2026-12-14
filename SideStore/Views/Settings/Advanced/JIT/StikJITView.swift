@@ -382,6 +382,12 @@ struct StikJITView: View {
     // not guess script compatibility from an app's display name.
     private static let defaultScriptName = "universal"
 
+    private static func isGeode(name: String, bundleIdentifier: String?) -> Bool {
+        let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedBundleID = bundleIdentifier?.lowercased() ?? ""
+        return normalizedName == "geode" || normalizedBundleID.contains("geode")
+    }
+
     // PID discovery happens on demand through Remote Pairing process control.
     private func prepareDevice() {
         guard StikJITPairingStore.hasPairingFile else {
