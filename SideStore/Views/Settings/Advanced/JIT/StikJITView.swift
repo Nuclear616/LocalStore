@@ -17,6 +17,7 @@ private struct StikJITContainerAppItem: Identifiable {
     let name: String
     let bundleIdentifier: String
     let icon: UIImage?
+    let script: String
 }
 
 @MainActor
@@ -329,7 +330,8 @@ struct StikJITView: View {
                     url: url,
                     name: metadata.displayName,
                     bundleIdentifier: metadata.bundleIdentifier ?? "Unknown bundle identifier",
-                    icon: metadata.icon
+                    icon: metadata.icon,
+                    script: Self.isGeode(name: metadata.displayName, bundleIdentifier: metadata.bundleIdentifier) ? "geode" : Self.defaultScriptName
                 )
             }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
@@ -358,7 +360,7 @@ struct StikJITView: View {
                 let request = StikJITHelperRequest.enable(
                     targetPID: hostPID,
                     pairingData: data,
-                    script: Self.defaultScriptName,
+                    script: app.script,
                     forceScript: forceScript
                 )
                 let response = try await send(request)
