@@ -19,6 +19,8 @@ handler_ref = helper_group.files.find { |file| file.path == "StikJITHelperHandle
 handler_ref ||= helper_group.new_file("StikJITHelperHandler.swift")
 info_ref = helper_group.files.find { |file| file.path == "Info.plist" }
 info_ref ||= helper_group.new_file("Info.plist")
+script_ref = helper_group.files.find { |file| file.path == "Geode.js" }
+script_ref ||= helper_group.new_file("Geode.js")
 
 shared_ref = project.main_group.files.find { |file| file.path == "SideStore/Core/JIT/StikJITHelperRequest.swift" }
 shared_ref ||= project.main_group.new_file("SideStore/Core/JIT/StikJITHelperRequest.swift")
@@ -31,6 +33,8 @@ framework_ref.last_known_file_type = "wrapper.xcframework"
   helper.source_build_phase.add_file_reference(file_ref) unless
     helper.source_build_phase.files_references.include?(file_ref)
 end
+
+helper.resources_build_phase.add_file_reference(script_ref) unless helper.resources_build_phase.files_references.include?(script_ref)
 
 helper.frameworks_build_phase.add_file_reference(framework_ref) unless
   helper.frameworks_build_phase.files_references.include?(framework_ref)
