@@ -126,7 +126,19 @@ final class StikJITHelperHandler: NSObject, NSExtensionRequestHandling {
                     throw NSError(domain: "LocalStore.StikJIT", code: 15,
                                   userInfo: [NSLocalizedDescriptionKey: "StikJIT returned an unknown preparation state."])
                 }
-                let script: StikJIT.Script = request.script == "legacy" ? .legacy : .universal
+                let script: StikJIT.Script
+                switch request.script.lowercased() {
+                case "geode":
+                    guard let scriptURL = Bundle.main.url(forResource: "Geode", withExtension: "js") else {
+                        throw NSError(domain: "LocalStore.StikJIT", code: 17,
+                                      userInfo: [NSLocalizedDescriptionKey: "The bundled Geode.js JIT script is missing from the helper extension."])
+                    }
+                    script = .custom(scriptURL)
+                case "legacy":
+                    script = .legacy
+                default:
+                    script = .universal
+                }
                 try StikJIT.enableJIT(
                     targetPID: targetPID,
                     pairingFile: pairingURL,
