@@ -338,6 +338,9 @@ final class ContainerAppsViewController: UITableViewController, UIDocumentPicker
                 UserDefaults.standard.removeObject(forKey: "selectedContainer")
             })
             alert.addAction(UIAlertAction(title: "Close LocalStore", style: .default) { _ in
+                // Persist the bootstrap handoff before terminating. UserDefaults may
+                // otherwise still have pending writes when exit(0) ends the process.
+                UserDefaults.standard.synchronize()
                 exit(0)
             })
             present(alert, animated: true)
