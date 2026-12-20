@@ -13,16 +13,17 @@ struct StikJITHelperRequest: Codable, Sendable {
     let targetPID: Int32?
     let pairingData: Data?
     let script: String
+    let customScriptData: Data?
     let forceScript: Bool
 
     static func prepare(pairingData: Data) -> Self {
         Self(operation: .prepare, targetPID: nil, pairingData: pairingData,
-             script: "universal", forceScript: false)
+             script: "universal", customScriptData: nil, forceScript: false)
     }
 
-    static func enable(targetPID: Int32, pairingData: Data, script: String, forceScript: Bool) -> Self {
+    static func enable(targetPID: Int32, pairingData: Data, script: String, customScriptData: Data? = nil, forceScript: Bool) -> Self {
         Self(operation: .enable, targetPID: targetPID, pairingData: pairingData,
-             script: script, forceScript: forceScript)
+             script: script, customScriptData: customScriptData, forceScript: forceScript)
     }
 
     static var resetDDI: Self {
