@@ -17,6 +17,9 @@ struct StikJITView: View {
     @State private var busyBundleID: String?
     @State private var isPreparing = false
     @State private var isImportingPairingFile = false
+    @State private var isImportingJITScript = false
+    @State private var customJITScripts: [String] = []
+    @AppStorage("stikJITSelectedCustomScript") private var selectedCustomJITScript = ""
     @State private var pairingFileError: String?
     @State private var operationError: String?
     @State private var statusMessage: String?
@@ -58,6 +61,31 @@ struct StikJITView: View {
                 .foregroundStyle(.secondary)
 
                 Toggle("Force JIT script", isOn: $forceScript)
+
+                HStack {
+                    SwiftUI.Button {
+                        isImportingJITScript = true
+                    } label: {
+                        Label("Import Custom .js", systemImage: "doc.badge.plus")
+                    }
+                    Spacer()
+                    if !customJITScripts.isEmpty {
+                        Menu {
+                            Button("Use Universal Script") { selectedCustomJITScript = "" }
+                            ForEach(customJITScripts, id: \.self) { script in
+                                Button(script) { selectedCustomJITScript = script }
+                            }
+                        } label: {
+                            Label(selectedCustomJITScript.isEmpty ? "Universal" : selectedCustomJITScript,
+                                  systemImage: "chevron.up.chevron.down")
+                        }
+                    }
+                }
+                if !customJITScripts.isEmpty {
+                    Text("Custom scripts are saved locally. Selected script: \(selectedCustomJITScript.isEmpty ? "Universal" : selectedCustomJITScript)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
 
                 HStack {
                     SwiftUI.Button {
@@ -160,6 +188,7 @@ struct StikJITView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             syncPairingFileQuietly()
+            await loadCustomJITScripts()
             await loadApps()
         }
         .fileImporter(
@@ -173,6 +202,30 @@ struct StikJITView: View {
                 statusMessage = "Pairing file imported."
             } catch {
                 pairingFileError = error.localizedDescription
+            }
+        }
+        .fileImporter(
+            isPresented: $isImportingJITScript,
+            allowedContentTypes: [UTType(filenameExtension: "js") ?? .plainText],
+            allowsMultipleSelection: false
+        ) { result in
+            do {
+                guard let sourceURL = try result.get().first else { return }
+                let access = sourceURL.startAccessingSecurityScopedResource()
+                defer { if access { sourceURL.stopAccessingSecurityScopedResource() } }
+                let data = try Data(contentsOf: sourceURL)
+                guard String(data: data, encoding: .utf8) != nil else {
+                    throw NSError(domain: "LocalStore.StikJIT", code: 20,
+                                  userInfo: [NSLocalizedDescriptionKey: "The custom JIT script must be a UTF-8 JavaScript file."])
+                }
+                let destination = customJITScriptsDirectory.appendingPathComponent(sourceURL.lastPathComponent)
+                try FileManager.default.createDirectory(at: customJITScriptsDirectory, withIntermediateDirectories: true)
+                try data.write(to: destination, options: .atomic)
+                selectedCustomJITScript = sourceURL.lastPathComponent
+                Task { await loadCustomJITScripts() }
+                statusMessage = "Imported custom JIT script: \(sourceURL.lastPathComponent)"
+            } catch {
+                operationError = "Could not import custom JIT script: \(error.localizedDescription)"
             }
         }
         .alert("StikJIT", isPresented: Binding(
@@ -213,6 +266,28 @@ struct StikJITView: View {
         }
     }
 
+    private var customJITScriptsDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LocalStore/StikJITScripts", isDirectory: true)
+    }
+
+    @MainActor
+    private func loadCustomJITScripts() async {
+        do {
+            try FileManager.default.createDirectory(at: customJITScriptsDirectory, withIntermediateDirectories: true)
+            customJITScripts = try FileManager.default.contentsOfDirectory(
+                at: customJITScriptsDirectory, includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            ).filter { $0.pathExtension.lowercased() == "js" }
+             .map(\.lastPathComponent).sorted()
+            if !selectedCustomJITScript.isEmpty && !customJITScripts.contains(selectedCustomJITScript) {
+                selectedCustomJITScript = ""
+            }
+        } catch {
+            operationError = "Could not list custom JIT scripts: \(error.localizedDescription)"
+        }
+    }
+
     @MainActor
     private func loadApps() async {
         defer { isLoading = false }
@@ -228,7 +303,7 @@ struct StikJITView: View {
                 let icon = try? await app.loadIcon()
                 let name = app.name
                 let bundleID = app.resignedBundleIdentifier
-                let script = Self.defaultScriptName
+                let script = selectedCustomJITScript.isEmpty ? Self.defaultScriptName : "custom:" + selectedCustomJITScript
                 items.append(StikJITAppItem(id: bundleID, name: name, bundleIdentifier: bundleID, icon: icon, script: script))
             }
             apps = items
