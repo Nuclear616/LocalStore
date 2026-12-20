@@ -366,7 +366,9 @@ struct StikJITView: View {
                 let request = StikJITHelperRequest.enable(
                     targetPID: pid,
                     pairingData: data,
-                    script: app.script,
+                    script: app.script.hasPrefix("custom:") ? "custom" : app.script,
+                    customScriptData: app.script.hasPrefix("custom:") ?
+                        try Data(contentsOf: customJITScriptsDirectory.appendingPathComponent(String(app.script.dropFirst("custom:".count)))) : nil,
                     forceScript: forceScript
                 )
                 statusMessage = "Launched \(app.name) (PID \(pid)). Running \(app.script).js…"
