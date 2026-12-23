@@ -374,6 +374,19 @@ public actor AnisetteServersManager {
         let sourceURL = sourceURLString ?? (UserDefaults.standard.menuAnisetteList.isEmpty ? AnisetteServersManager.defaultSource : UserDefaults.standard.menuAnisetteList)
 
         var remoteServers = try await fetchRemoteServers(serverSource: sourceURL)
+
+        // Keep a current StikStore Mac-ADI endpoint available even when the
+        // upstream server catalog has not yet published it.
+        let stikStoreMacADI = Server(
+            name: "StikStore (Mac ADI)",
+            address: "https://ani2.stikstore.app"
+        )
+        if !remoteServers.contains(where: { $0.address == stikStoreMacADI.address }) {
+            remoteServers.append(stikStoreMacADI)
+        } else if let stikStoreIndex = remoteServers.firstIndex(where: { $0.address == stikStoreMacADI.address }) {
+            remoteServers[stikStoreIndex].name = stikStoreMacADI.name
+        }
+
         let preferredURL = AppConstants.Anisette.Servers.defaultServerURL
         if !remoteServers.contains(where: { $0.address == preferredURL }) {
             remoteServers.insert(Server(name: "Community Anisette Server", address: preferredURL), at: 0)
