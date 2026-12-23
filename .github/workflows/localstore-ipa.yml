@@ -4,6 +4,7 @@ name: LocalStore IPA Build
 on:
   push:
     branches:
+      - release-150-baseline
       - feature/builtin-vpn-emproxy
       - feature/stikjit-helper
   workflow_dispatch:
